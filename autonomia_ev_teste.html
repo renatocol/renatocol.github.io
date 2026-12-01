@@ -1013,7 +1013,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     Mostra quanto você economizou com o carro elétrico em relação a um carro a combustão, usando as viagens registradas: no total, por mês, por ano, por viagem e nos trajetos que você repete.<br><br>
     <span style="color:var(--green-light);font-weight:500">Como funciona</span><br>
     <span style="color:var(--green-light)">1.</span> Em <strong style="color:var(--text2)">Comparar com</strong>, escolha gasolina ou etanol, o preço por litro e o consumo do carro a combustão<br>
-    <span style="color:var(--green-light)">2.</span> O custo de cada viagem usa o total pago, ou a tarifa informada mais as perdas na recarga (ajustáveis na Config)<br>
+    <span style="color:var(--green-light)">2.</span> O custo de cada viagem usa o total pago ou a tarifa informada mais as perdas na recarga (ajustáveis na Config)<br>
     <span style="color:var(--green-light)">3.</span> Viagens sem custo informado usam o preço médio no eletroposto e aparecem como <em>estimadas</em><br>
     <span style="color:var(--green-light)">4.</span> Na <strong style="color:var(--text2)">Projeção</strong>, veja quanto tende a economizar por mês e por ano no seu ritmo de uso<br><br>
     O preço do combustível informado vale para todas as viagens, inclusive as antigas.
@@ -1031,7 +1031,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <p id="eco-total-sub" class="metric-sub" style="margin-bottom:12px"></p>
       <div class="g3">
         <div class="metric"><p class="metric-label">Gasto com energia</p><p class="metric-value" id="eco-gasto-ev">—</p></div>
-        <div class="metric"><p class="metric-label">Gasto equiv. <span id="eco-comb-lbl2">gasolina</span></p><p class="metric-value" id="eco-gasto-comb">—</p></div>
+        <div class="metric"><p class="metric-label">Gasto equivalente com <span id="eco-comb-lbl2">gasolina</span></p><p class="metric-value" id="eco-gasto-comb">—</p></div>
         <div class="metric"><p class="metric-label">Economia por km</p><p class="metric-value" id="eco-por-km">—</p></div>
       </div>
       <p id="eco-cob" class="fhint"></p>
@@ -1429,7 +1429,7 @@ function ecoProjEfAuto() {
 }
 function ecoProjEfPad() {
   if (vehicle.configured && vehicle.inmetro && vehicle.batt) return Math.min(12, Math.max(3, +(vehicle.inmetro / vehicle.batt).toFixed(1)));
-  return 7.5;
+  return 6.5;
 }
 const ECO_PROJ = {
   projKm:      { auto: ecoProjKmAuto,  pad: 850, n:'eco-km-n',  r:'eco-km-r',  src:'eco-km-src',  srcTxt:'média dos últimos 90 dias' },
@@ -1601,8 +1601,8 @@ function ecoRenderProj(skipInput) {
   const cpMisto = pc * cpCasa + (1 - pc) * cpEP;
   const cpComb = comb.preco / comb.kml;
   const cen = [
-    { k:'casa',  lbl:'Só em casa',       cp:cpCasa,  cor:'var(--green)' },
-    { k:'ep',    lbl:'Só no eletroposto', cp:cpEP,    cor:'var(--info)' },
+    { k:'casa',  lbl:'Somente em casa',       cp:cpCasa,  cor:'var(--green)' },
+    { k:'ep',    lbl:'Somente no eletroposto', cp:cpEP,    cor:'var(--info)' },
     { k:'misto', lbl:'Seu cenário',       cp:cpMisto, cor:'var(--green-light)', dest:true },
     { k:'comb',  lbl:comb.Nome,           cp:cpComb,  cor:'var(--warn)' }
   ];
@@ -1618,14 +1618,14 @@ function ecoRenderProj(skipInput) {
     const pct = cpComb > 0 ? Math.round((cpComb - cp) / cpComb * 100) : 0;
     const cor = a >= 0 ? 'var(--green-light)' : 'var(--danger)';
     const val = a >= 0 ? ecoBRL(a, 0) + '/ano' : '− ' + ecoBRL(-a, 0) + '/ano';
-    const sub = a >= 0 ? `${ecoBRL(m, 0)}/mês · ${pct}% mais barato` : `custo ${ecoBRL(-m, 0)}/mês a mais`;
+    const sub = a >= 0 ? `${ecoBRL(m, 2)}/mês · ${pct}% mais barato` : `custo ${ecoBRL(-m, 2)}/mês a mais`;
     return `<div style="padding:${dest ? '8px 10px' : '5px 0'};${dest ? 'background:var(--bg3);border:1px solid var(--green-dim);border-radius:var(--radius);margin-bottom:6px;' : 'border-bottom:1px solid var(--border);'}font-family:var(--mono)">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="color:var(--text2);font-size:${dest ? 13 : 11}px">${lbl}</span><strong style="color:${cor};font-size:${dest ? 15 : 12}px;white-space:nowrap">${val}</strong></div>
       <div style="text-align:right;font-size:10px;color:var(--text3)">${sub}</div></div>`;
   };
   document.getElementById('eco-proj-anual').innerHTML =
     `<p class="sl" style="margin-top:6px">Economia vs ${comb.nome}</p>` +
-    linha('Seu cenário', cpMisto, true) + linha('Só em casa', cpCasa) + linha('Só no eletroposto', cpEP);
+    linha('Seu cenário', cpMisto, true) + linha('Somente em casa', cpCasa) + linha('Somente no eletroposto', cpEP);
 }
 
 // ─── ECONOMIA: gráficos SVG ──────────────────────────────────────────────────
@@ -1676,7 +1676,7 @@ function drawEcoProjChart(bars) {
     const x = pad.l + i * slot + (slot - bw) / 2, y = py(b.v);
     out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, py(0) - y).toFixed(1)}" rx="2" style="fill:${b.cor}${b.dest ? ';stroke:var(--text2);stroke-width:1' : ''}" opacity="${b.dest ? 1 : 0.85}"/>`;
     out += `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="${tc}" font-family="monospace">R$ ${Math.round(b.v)}</text>`;
-    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - pad.b + 10}" text-anchor="middle" font-size="6.8" fill="${tc}" font-family="monospace">${escHtml(b.lbl.replace('Só no ', '').replace('Só em ', ''))}</text>`;
+    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - pad.b + 10}" text-anchor="middle" font-size="6.8" fill="${tc}" font-family="monospace">${escHtml(b.lbl.replace('Somente no ', '').replace('Somente em ', ''))}</text>`;
   });
   out += `<text x="${pad.l}" y="8" font-size="7" fill="${tc}" font-family="monospace">Custo mensal projetado</text>`;
   wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
