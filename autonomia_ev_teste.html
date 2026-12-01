@@ -1582,7 +1582,8 @@ function ecoRenderProj(skipInput) {
   Object.keys(ECO_PROJ).forEach(k => {
     const p = ECO_PROJ[k], pv = ecoProjVal(k); vals[k] = pv.v;
     const n = document.getElementById(p.n), r = document.getElementById(p.r);
-    if (skipInput !== k) n.value = k === 'projEf' ? pv.v.toFixed(1) : Math.round(pv.v);
+    // o número sempre acompanha; o slider só é reposicionado quando não foi ele que mudou
+    n.value = k === 'projEf' ? pv.v.toFixed(1) : Math.round(pv.v);
     if (skipInput !== k) r.value = pv.v;
     const src = document.getElementById(p.src);
     let html;
