@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="48">
+<meta name="version" content="49">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -226,6 +226,13 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
 /* NO-VEHICLE WARNING */
 .no-vehicle-banner { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; font-size: 12px; color: #d4a84a; font-family: var(--mono); line-height: 1.7; display: none; }
 .no-vehicle-banner a { color: var(--warn); text-decoration: underline; cursor: pointer; }
+
+/* ECONOMIA */
+.eco-num { width: 74px; font-size: 12px; padding: 3px 6px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--bg3); color: var(--green-light); font-family: var(--mono); text-align: right; font-weight: 500; -moz-appearance: textfield; }
+.eco-num:focus { outline: none; border-color: var(--green); }
+.eco-num::-webkit-outer-spin-button, .eco-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#pane-economia .range-label { align-items: center; }
+#pane-economia .range-row .fhint { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -247,11 +254,13 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
   <button class="tab" onclick="switchTab('log')">Registrar viagem</button>
   <button class="tab" id="tab-rota" onclick="switchTab('recarga')">Viagem ativa</button>
   <button class="tab" onclick="switchTab('stats')">Histórico</button>
+  <button class="tab" onclick="switchTab('economia')">Economia</button>
   <button class="tab" onclick="switchTab('config')">Config.</button>
   <button class="tab" onclick="switchTab('plan')">Planejar</button>
 </div>
 
 <div class="content">
+<div id="test-banner" class="alert a-warn" style="display:none;font-size:12px;font-family:var(--mono)">VERSÃO DE TESTE — dados separados do app instalado. Para testar com seus dados: no app, Config → Exportar JSON; aqui, Config → Importar JSON.</div>
 
 <!-- ═══════════════════════════════════════════════════════
      ABA VEÍCULO
@@ -683,8 +692,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:5px 0 0;line-height:1.6">Na aba <strong style="color:var(--text2)">Viagem ativa</strong>, estas condições são ajustadas individualmente para cada trecho.</p>
     <p class="sdiv">Custo</p>
     <div class="g3">
-      <div class="fg"><label>Tipo de carga</label><select id="f-tipo"><option value="casa">Casa</option><option value="ac-lento">AC lento</option><option value="ac-rapido">AC rápido</option><option value="dc-fast">DC rápido</option></select></div>
-      <div class="fg"><label>Tarifa (R$/kWh)</label><input type="number" id="f-tarifa" min="0" step="0.01" placeholder="1.00" oninput="previewLog()"></div>
+      <div class="fg"><label>Tipo de carga</label><select id="f-tipo" onchange="previewLog()"><option value="casa">Casa</option><option value="ac-lento">AC lento</option><option value="ac-rapido">AC rápido</option><option value="dc-fast">DC rápido</option></select></div>
+      <div class="fg"><label>Tarifa (R$/kWh)</label><input type="number" id="f-tarifa" min="0" step="0.01" placeholder="0.95" oninput="previewLog()"></div>
       <div class="fg"><label>Total pago (R$)</label><input type="number" id="f-total" min="0" step="0.01" placeholder="27.50" oninput="previewLog()"></div>
     </div>
     <p class="sdiv">Local de recarga</p>
@@ -856,7 +865,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <div style="padding-top:10px">
           <div class="g3">
             <div class="fg"><label>Tipo</label><select id="va-tipo"><option value="ac-lento">AC lento</option><option value="ac-rapido">AC rápido</option><option value="dc-fast">DC rápido</option></select></div>
-            <div class="fg"><label>Tarifa (R$/kWh)</label><input type="number" id="va-tarifa" min="0" step="0.01" placeholder="1.00"></div>
+            <div class="fg"><label>Tarifa (R$/kWh)</label><input type="number" id="va-tarifa" min="0" step="0.01" placeholder="0.95"></div>
             <div class="fg"><label>Total pago (R$)</label><input type="number" id="va-total-pago" min="0" step="0.01" placeholder="45.00"></div>
           </div>
           <div class="g2">
@@ -977,6 +986,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <div class="panel">
       <p class="sl">Custo por tipo de recarga</p>
       <div id="custo-tipos" style="font-size:12px;color:var(--text2);line-height:1.9;font-family:var(--mono)"></div>
+      <p class="fhint" style="margin-top:6px">Valores acima: tarifa paga por kWh. Os custos das viagens (R$/km) incluem as perdas na recarga, ajustáveis na Config.</p>
     </div>
     <div class="panel">
       <p class="sl">Viagens registradas</p>
@@ -991,6 +1001,104 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
   </div>
 </div><!-- /pane-stats -->
+
+<!-- ═══════════════════════════════════════════════════════
+     ECONOMIA
+═══════════════════════════════════════════════════════ -->
+<div id="pane-economia" class="pane">
+  <div class="help-box">
+    <div class="help-head" onclick="toggleHelp('help-eco')"><span class="adv-arrow" id="help-eco-arrow" style="color:var(--green-light);font-size:11px">▶</span><span>O que é esta aba e como usar</span></div>
+    <div class="help-body" id="help-eco-body">
+    <span style="color:var(--text2);font-weight:500">O que é esta aba</span><br>
+    Mostra quanto você economizou com o carro elétrico em relação a um carro a combustão, usando as viagens registradas: no total, por mês, por ano, por viagem e nos trajetos que você repete.<br><br>
+    <span style="color:var(--green-light);font-weight:500">Como funciona</span><br>
+    <span style="color:var(--green-light)">1.</span> Em <strong style="color:var(--text2)">Comparar com</strong>, escolha gasolina ou etanol, o preço por litro e o consumo do carro a combustão<br>
+    <span style="color:var(--green-light)">2.</span> O custo de cada viagem usa o total pago ou a tarifa informada mais as perdas na recarga (ajustáveis na Config)<br>
+    <span style="color:var(--green-light)">3.</span> Viagens sem custo informado usam o preço médio no eletroposto e aparecem como <em>estimadas</em><br>
+    <span style="color:var(--green-light)">4.</span> Na <strong style="color:var(--text2)">Projeção</strong>, veja quanto tende a economizar por mês e por ano no seu ritmo de uso<br><br>
+    O preço do combustível informado vale para todas as viagens, inclusive as antigas.
+    </div>
+  </div>
+
+  <div id="eco-empty" class="panel" style="display:none;text-align:center;padding:24px;color:var(--text3);font-family:var(--mono);font-size:12px">
+    Nenhuma viagem registrada ainda.<br><br>Registre viagens para ver a economia real. A <strong style="color:var(--text2)">Projeção</strong> abaixo já funciona com valores padrão.
+  </div>
+
+  <div id="eco-realizada">
+    <div class="panel panel-green">
+      <p class="sl">Economia acumulada vs <span id="eco-comb-lbl">gasolina</span></p>
+      <p id="eco-total" style="font-size:28px;font-weight:500;font-family:var(--mono);line-height:1.2;margin:0 0 2px">—</p>
+      <p id="eco-total-sub" class="metric-sub" style="margin-bottom:12px"></p>
+      <div class="g3">
+        <div class="metric"><p class="metric-label">Gasto com energia</p><p class="metric-value" id="eco-gasto-ev">—</p></div>
+        <div class="metric"><p class="metric-label">Gasto equivalente com <span id="eco-comb-lbl2">gasolina</span></p><p class="metric-value" id="eco-gasto-comb">—</p></div>
+        <div class="metric"><p class="metric-label">Economia por km</p><p class="metric-value" id="eco-por-km">—</p></div>
+      </div>
+      <p id="eco-cob" class="fhint"></p>
+    </div>
+
+    <div class="panel">
+      <p class="sl">Economia por mês</p>
+      <div id="eco-chart-mes" style="width:100%;height:180px"></div>
+      <div id="eco-anos" style="margin-top:8px;font-size:12px;color:var(--text2);line-height:1.9;font-family:var(--mono)"></div>
+    </div>
+
+    <div class="panel">
+      <p class="sl">Trajetos frequentes</p>
+      <div id="eco-trajetos"></div>
+    </div>
+
+    <div class="panel">
+      <p class="sl">Por viagem</p>
+      <div id="eco-viagens"></div>
+      <button class="btn" id="eco-mais" style="width:100%;margin-top:4px;display:none" onclick="ecoMostrarMais()">Mostrar mais viagens</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <p class="sl">Comparar com</p>
+    <div class="seg-label">Combustível do carro de comparação</div>
+    <div class="seg-ctrl" id="eco-comb-ctrl" style="margin-bottom:10px">
+      <button class="seg-btn active" onclick="setEcoComb('gasolina',this)">Gasolina</button>
+      <button class="seg-btn" onclick="setEcoComb('etanol',this)">Etanol</button>
+    </div>
+    <div class="g2">
+      <div class="fg"><label id="eco-preco-lbl">Gasolina (R$/L)</label><input type="number" id="eco-preco" step="0.01" onchange="onEcoField('preco',this.value)"></div>
+      <div class="fg"><label id="eco-kml-lbl">Consumo com gasolina (km/L)</label><input type="number" id="eco-kml" step="0.1" onchange="onEcoField('kml',this.value)"></div>
+    </div>
+    <p id="eco-kml-hint" class="fhint" style="margin:-4px 0 8px"></p>
+    <div class="g2">
+      <div class="fg"><label>Tarifa em casa (R$/kWh)</label><input type="number" id="eco-tarifa" step="0.01" onchange="onEcoField('tarifa',this.value)"></div>
+      <div class="fg"><label>Preço médio no eletroposto (R$/kWh)</label><input type="number" id="eco-ep" step="0.01" onchange="onEcoField('ep',this.value)"></div>
+    </div>
+    <p id="eco-ep-hint" class="fhint" style="margin:-4px 0 6px"></p>
+    <p id="eco-perdas-hint" class="fhint"></p>
+  </div>
+
+  <div class="panel">
+    <p class="sl">Projeção</p>
+    <div class="range-row">
+      <div class="range-label"><span>Quilometragem mensal</span><span><input type="number" class="eco-num" id="eco-km-n" step="10" onchange="onEcoProj('projKm',this.value)"> km</span></div>
+      <input type="range" id="eco-km-r" min="100" max="5000" step="10" oninput="onEcoProj('projKm',this.value,true)">
+      <p class="fhint" id="eco-km-src"></p>
+    </div>
+    <div class="range-row">
+      <div class="range-label"><span>Recargas em casa</span><span><input type="number" class="eco-num" id="eco-pct-n" step="1" onchange="onEcoProj('projPctCasa',this.value)"> %</span></div>
+      <input type="range" id="eco-pct-r" min="0" max="100" step="1" oninput="onEcoProj('projPctCasa',this.value,true)">
+      <p class="fhint" id="eco-pct-src"></p>
+    </div>
+    <div class="range-row">
+      <div class="range-label"><span>Eficiência do elétrico</span><span><input type="number" class="eco-num" id="eco-ef-n" step="0.1" onchange="onEcoProj('projEf',this.value)"> km/kWh</span></div>
+      <input type="range" id="eco-ef-r" min="3" max="12" step="0.1" oninput="onEcoProj('projEf',this.value,true)">
+      <p class="fhint" id="eco-ef-src"></p>
+    </div>
+
+    <div class="g2" id="eco-proj-cards"></div>
+    <div id="eco-chart-proj" style="width:100%;height:170px;margin:6px 0 4px"></div>
+    <div id="eco-proj-anual"></div>
+    <p class="fhint" style="margin-top:10px">Não inclui IPVA, seguro, manutenção nem depreciação. Custos do elétrico incluem as perdas na recarga.</p>
+  </div>
+</div><!-- /pane-economia -->
 
 
 <!-- ═══════════════════════════════════════════════════════
@@ -1009,6 +1117,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <span>Descontar energia restante ao chegar no custo da viagem</span>
     </div>
     <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">Ativo: custo reflete apenas energia consumida (viagens ponto a ponto). Inativo: considera toda energia carregada (viagens circulares).</div>
+    <p class="sdiv">Perdas na recarga</p>
+    <div class="g2">
+      <div class="fg"><label>AC — casa, AC lento e rápido (%)</label><input type="number" id="cfg-perda-ac" min="0" max="25" step="0.5" placeholder="10" onchange="onPerdaField('perdaAC',this.value)"></div>
+      <div class="fg"><label>DC — DC rápido (%)</label><input type="number" id="cfg-perda-dc" min="0" max="25" step="0.5" placeholder="7" onchange="onPerdaField('perdaDC',this.value)"></div>
+    </div>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">Parte da energia paga se perde no carregador e na bateria. Quando só a tarifa é informada, o custo da viagem é kWh consumidos × tarifa ÷ (1 − perdas). Com o total pago informado, vale o total. Faixa: 0 a 25%.</div>
   </div>
   <div class="panel">
     <p class="sl">Dados</p>
@@ -1171,12 +1285,403 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
 ═══════════════════════════════════════════════════════ -->
 <script>
 // ─── STORAGE KEYS (isolados do Spark) ────────────────────────────────────────
+// Sufixo das chaves de armazenamento: vazio no app; '_teste' na página de teste
+// (localStorage é compartilhado por todo o site, então o teste precisa de chaves próprias).
+const STORE_SUFFIX = '';
 const SK = {
-  trips:   'autonomia_ev_trips',
-  cfg:     'autonomia_ev_cfg',
-  vehicle: 'autonomia_ev_vehicle',
-  theme:   'autonomia_ev_theme'
+  trips:   'autonomia_ev_trips'   + STORE_SUFFIX,
+  cfg:     'autonomia_ev_cfg'     + STORE_SUFFIX,
+  vehicle: 'autonomia_ev_vehicle' + STORE_SUFFIX,
+  theme:   'autonomia_ev_theme'   + STORE_SUFFIX
 };
+
+// ─── CUSTO DA ENERGIA (regra única, com perdas na recarga) ───────────────────
+// Custo de um trecho/viagem:
+//   • com total pago informado → o total (já é o dinheiro gasto; não soma perdas)
+//   • com tarifa informada     → kWh × tarifa ÷ (1 − perdas)
+//   • tipo "Casa" sem tarifa   → usa a tarifa residencial da Config, com perdas
+//   • sem dados                → null (na aba Economia: estimado com o preço médio no eletroposto)
+// kWh = energia que saiu da bateria; as perdas convertem para a energia paga na tomada/carregador.
+function perdaTipo(tipo) {
+  const p = (tipo === 'dc-fast' ? cfg.perdaDC : cfg.perdaAC);
+  return Math.min(0.25, Math.max(0, (isNaN(p) ? 0 : p) / 100));
+}
+function custoTrecho(kwh, tipo, tarifa, total) {
+  if (total > 0) return { c: total, fonte: 'total' };
+  const tar = tarifa > 0 ? tarifa : (tipo === 'casa' ? cfg.tarifa : null);
+  if (tar > 0 && kwh > 0) return { c: kwh * tar / (1 - perdaTipo(tipo)), fonte: tarifa > 0 ? 'tarifa' : 'casa' };
+  return null;
+}
+function trechoKwh(x) { return (x.socI - x.socF) * vehicle.batt * vehicle.util / 100; }
+// estimar=false: só custos reais (Histórico). estimar=true: completa com o preço médio no eletroposto (Economia).
+function tripCustoInfo(t, estimar) {
+  if (Array.isArray(t.trechos) && t.trechos.length) {
+    let c = 0, nReal = 0, est = false;
+    t.trechos.forEach(x => {
+      const k = trechoKwh(x);
+      const r = custoTrecho(k, x.tipo, x.tarifa, x.total);
+      if (r) { c += r.c; nReal++; }
+      else if (estimar && k > 0) { c += k * ecoPrecoEP() / (1 - perdaTipo(x.tipo || 'dc-fast')); est = true; }
+    });
+    if (!nReal && !est) return null;
+    return { custo: c, estimado: est };
+  }
+  const kwh = tripKwh(t);
+  const r = custoTrecho(kwh, t.tipo, t.tarifa, t.total);
+  if (r) return { custo: r.c, estimado: false };
+  if (estimar && kwh > 0) return { custo: kwh * ecoPrecoEP() / (1 - perdaTipo(t.tipo)), estimado: true };
+  return null;
+}
+
+// ─── CONFIG: valores padrão e limites (valores salvos são mesclados e validados) ─
+const ECO_DEFAULT = { comb:'gasolina', precoGas:6.50, kmlGas:12, precoEta:4.50, kmlEta:null, precoEP:null,
+                      projKm:null, projPctCasa:null, projEf:null };
+const ECO_LIM = { precoGas:[4,9], precoEta:[3,7], kmlGas:[5,25], kmlEta:[3,20], precoEP:[0.5,4],
+                  projKm:[100,5000], projPctCasa:[0,100], projEf:[3,12] };
+const PERDA_LIM = [0,25], TARIFA_LIM = [0.10,3.00];
+function clampN(v, lim) { v = parseFloat(v); if (isNaN(v)) return null; return Math.min(lim[1], Math.max(lim[0], v)); }
+function normCfg(c) {
+  c = Object.assign({ tarifa:0.95, desconto:true, perdaAC:10, perdaDC:7 }, (c && typeof c === 'object') ? c : {});
+  const ac = clampN(c.perdaAC, PERDA_LIM), dc = clampN(c.perdaDC, PERDA_LIM);
+  c.perdaAC = ac == null ? 10 : ac; c.perdaDC = dc == null ? 7 : dc;
+  const tf = parseFloat(c.tarifa); c.tarifa = tf > 0 ? tf : 0.95;
+  const e = Object.assign({}, ECO_DEFAULT, (c.eco && typeof c.eco === 'object') ? c.eco : {});
+  Object.keys(ECO_LIM).forEach(k => {
+    if (e[k] == null || e[k] === '') { e[k] = ECO_DEFAULT[k]; return; }
+    const v = clampN(e[k], ECO_LIM[k]); e[k] = v == null ? ECO_DEFAULT[k] : v;
+  });
+  if (e.comb !== 'gasolina' && e.comb !== 'etanol') e.comb = 'gasolina';
+  c.eco = e;
+  return c;
+}
+function saveCfg() { try { localStorage.setItem(SK.cfg, JSON.stringify(cfg)); } catch (e) {} }
+
+// ─── ECONOMIA: helpers ───────────────────────────────────────────────────────
+function ecoBRL(v, d) { d = d == null ? 2 : d; return 'R$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d }); }
+function ecoNum(v, d) { return (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d }); }
+function ecoNorm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function ecoData(t) { return (t.data && /^\d{4}-\d{2}-\d{2}/.test(t.data)) ? t.data.slice(0, 10) : new Date(t.id || Date.now()).toISOString().slice(0, 10); }
+function ecoDataBR(s) { const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+const ECO_MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+
+function ecoComb() {
+  const e = cfg.eco;
+  if (e.comb === 'etanol') {
+    const kml = e.kmlEta != null ? e.kmlEta : +(e.kmlGas * 0.7).toFixed(1);
+    return { nome:'etanol', Nome:'Etanol', preco:e.precoEta, kml, kmlAuto: e.kmlEta == null };
+  }
+  return { nome:'gasolina', Nome:'Gasolina', preco:e.precoGas, kml:e.kmlGas, kmlAuto:false };
+}
+// Média ponderada (por kWh) das tarifas informadas fora de casa. Usa só a tarifa informada,
+// não o "total ÷ kWh", que já embute as perdas.
+function ecoPrecoEPAuto() {
+  let s = 0, w = 0;
+  const add = (k, tipo, tar) => { if (tar > 0 && tipo !== 'casa' && k > 0) { s += k * tar; w += k; } };
+  trips.forEach(t => {
+    if (Array.isArray(t.trechos) && t.trechos.length) t.trechos.forEach(x => add(trechoKwh(x), x.tipo, x.tarifa));
+    else add(tripKwh(t), t.tipo, t.tarifa);
+  });
+  return w > 0 ? s / w : null;
+}
+function ecoPrecoEP() {
+  if (cfg.eco.precoEP != null) return cfg.eco.precoEP;
+  const a = ecoPrecoEPAuto();
+  return a != null ? a : 2.40;
+}
+function ecoRota(t) {
+  let o = t.orig, d = t.dest;
+  if ((!o || !d) && t.obs) { const m = t.obs.match(/^(.+?)\s*→\s*(.+?)\s*\(\d+ trechos?/); if (m) { o = o || m[1]; d = d || m[2]; } }
+  o = (o || '').trim(); d = (d || '').trim();
+  return (o && d) ? { o, d } : null;
+}
+function ecoTripsValidas() { return trips.filter(t => t.km > 0 && tripKwh(t) > 0); }
+function ecoViagem(t, comb) {
+  const ci = tripCustoInfo(t, true);
+  const custoComb = t.km / comb.kml * comb.preco;
+  const custo = ci ? ci.custo : 0;
+  return { t, custo, est: ci ? ci.estimado : true, comb: custoComb, eco: custoComb - custo };
+}
+
+// ─── ECONOMIA: projeção (valores automáticos a partir do histórico) ───────────
+function ecoProjKmAuto() {
+  const hoje = new Date(); hoje.setHours(12, 0, 0, 0);
+  const lim = new Date(hoje.getTime() - 90 * 86400000);
+  let km = 0, minD = null;
+  ecoTripsValidas().forEach(t => {
+    const d = new Date(ecoData(t) + 'T12:00:00');
+    if (d >= lim && d <= hoje) { km += t.km; if (!minD || d < minD) minD = d; }
+  });
+  if (!minD || km <= 0) return null;
+  const dias = Math.min(90, Math.max(14, Math.round((hoje - minD) / 86400000) + 1));
+  return Math.round(km * 30.44 / dias / 10) * 10;
+}
+function ecoProjPctAuto() {
+  let casa = 0, tot = 0;
+  ecoTripsValidas().forEach(t => {
+    if (Array.isArray(t.trechos) && t.trechos.length) t.trechos.forEach(x => { const k = trechoKwh(x); if (k > 0) { tot += k; if (x.tipo === 'casa') casa += k; } });
+    else { const k = tripKwh(t); tot += k; if (t.tipo === 'casa') casa += k; }
+  });
+  return tot > 0 ? Math.round(casa / tot * 100) : null;
+}
+function ecoProjEfAuto() {
+  const ef = realAvgEf(ecoTripsValidas());
+  return ef ? Math.min(12, Math.max(3, +ef.toFixed(1))) : null;
+}
+function ecoProjEfPad() {
+  if (vehicle.configured && vehicle.inmetro && vehicle.batt) return Math.min(12, Math.max(3, +(vehicle.inmetro / vehicle.batt).toFixed(1)));
+  return 6.5;
+}
+const ECO_PROJ = {
+  projKm:      { auto: ecoProjKmAuto,  pad: 850, n:'eco-km-n',  r:'eco-km-r',  src:'eco-km-src',  srcTxt:'média dos últimos 90 dias' },
+  projPctCasa: { auto: ecoProjPctAuto, pad: 70,  n:'eco-pct-n', r:'eco-pct-r', src:'eco-pct-src', srcTxt:'proporção da energia recarregada em casa no histórico' },
+  projEf:      { auto: ecoProjEfAuto,  pad: ecoProjEfPad, n:'eco-ef-n',  r:'eco-ef-r',  src:'eco-ef-src',  srcTxt:'média real do histórico' }
+};
+function ecoProjVal(k) {
+  const v = cfg.eco[k]; if (v != null) return { v, modo:'manual' };
+  const a = ECO_PROJ[k].auto(); if (a != null) return { v:a, modo:'auto' };
+  const p = ECO_PROJ[k].pad;
+  return { v: typeof p === 'function' ? p() : p, modo:'padrao' };
+}
+
+// ─── ECONOMIA: eventos ───────────────────────────────────────────────────────
+let ecoShow = 10;
+function ecoMostrarMais() { ecoShow += 10; renderEconomia(); }
+function setEcoComb(c, btn) {
+  cfg.eco.comb = c; saveCfg();
+  document.getElementById('eco-comb-ctrl').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+  renderEconomia();
+}
+function onEcoField(f, val) {
+  const e = cfg.eco, etanol = e.comb === 'etanol', vazio = String(val).trim() === '';
+  if (f === 'preco') { const k = etanol ? 'precoEta' : 'precoGas'; e[k] = vazio ? ECO_DEFAULT[k] : clampN(val, ECO_LIM[k]) ?? e[k]; }
+  if (f === 'kml')   { const k = etanol ? 'kmlEta' : 'kmlGas'; e[k] = vazio ? ECO_DEFAULT[k] : clampN(val, ECO_LIM[k]) ?? e[k]; }
+  if (f === 'ep')    { e.precoEP = vazio ? null : clampN(val, ECO_LIM.precoEP) ?? e.precoEP; }
+  if (f === 'tarifa') {
+    const v = clampN(val, TARIFA_LIM);
+    if (v != null) { cfg.tarifa = v; const el = document.getElementById('cfg-tarifa'); if (el) el.value = v; }
+  }
+  saveCfg(); renderEconomia();
+}
+function onEcoProj(k, val, viaSlider) {
+  const v = clampN(val, ECO_LIM[k]);
+  cfg.eco[k] = (String(val).trim() === '' || v == null) ? null : v;
+  saveCfg();
+  ecoRenderProj(viaSlider ? k : null);
+}
+function ecoProjAuto(k) { cfg.eco[k] = null; saveCfg(); ecoRenderProj(); }
+function onPerdaField(k, val) {
+  const v = clampN(val, PERDA_LIM);
+  cfg[k] = v == null ? (k === 'perdaDC' ? 7 : 10) : v;
+  document.getElementById(k === 'perdaDC' ? 'cfg-perda-dc' : 'cfg-perda-ac').value = cfg[k];
+  saveCfg();
+}
+
+// ─── ECONOMIA: render ────────────────────────────────────────────────────────
+function renderEconomia() {
+  const comb = ecoComb();
+  // Formulário "Comparar com"
+  document.getElementById('eco-comb-ctrl').querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', (i === 0) === (comb.nome === 'gasolina')));
+  document.getElementById('eco-preco-lbl').textContent = comb.Nome + ' (R$/L)';
+  document.getElementById('eco-kml-lbl').textContent = 'Consumo com ' + comb.nome + ' (km/L)';
+  const fPreco = document.getElementById('eco-preco'), fKml = document.getElementById('eco-kml'), fEp = document.getElementById('eco-ep'), fTar = document.getElementById('eco-tarifa');
+  fPreco.value = comb.preco.toFixed(2);
+  fKml.value = comb.kmlAuto ? '' : comb.kml;
+  fKml.placeholder = comb.kmlAuto ? 'auto: ' + ecoNum(comb.kml, 1) : '';
+  document.getElementById('eco-kml-hint').textContent = comb.nome === 'etanol'
+    ? (comb.kmlAuto ? 'Automático: 70% do consumo com gasolina (' + ecoNum(cfg.eco.kmlGas, 1) + ' km/L). Digite para ajustar.' : 'Apague o campo para voltar ao automático (70% do consumo com gasolina).')
+    : '';
+  fTar.value = cfg.tarifa.toFixed(2);
+  const epAuto = ecoPrecoEPAuto();
+  fEp.value = cfg.eco.precoEP != null ? cfg.eco.precoEP.toFixed(2) : '';
+  fEp.placeholder = 'auto: ' + ecoNum(epAuto != null ? epAuto : 2.40, 2);
+  document.getElementById('eco-ep-hint').textContent = cfg.eco.precoEP != null
+    ? 'Valor manual. Apague o campo para voltar ao automático.'
+    : (epAuto != null ? 'Automático: média das tarifas informadas fora de casa. Usado nas viagens sem custo.' : 'Automático: R$ 2,40 (nenhuma tarifa de eletroposto registrada). Usado nas viagens sem custo.');
+  const hp = document.getElementById('eco-perdas-hint');
+  const hpHtml = 'Perdas na recarga: AC ' + ecoNum(cfg.perdaAC, 1).replace(',0', '') + '% · DC ' + ecoNum(cfg.perdaDC, 1).replace(',0', '') +
+    '% — <a onclick="switchTab(\'config\')" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ajustar na Config</a>';
+  if (hp.dataset.h !== hpHtml) { hp.innerHTML = hpHtml; hp.dataset.h = hpHtml; }
+  document.getElementById('eco-comb-lbl').textContent = comb.nome;
+  document.getElementById('eco-comb-lbl2').textContent = comb.nome;
+
+  const tv = ecoTripsValidas();
+  document.getElementById('eco-empty').style.display = tv.length ? 'none' : 'block';
+  document.getElementById('eco-realizada').style.display = tv.length ? 'block' : 'none';
+  if (tv.length) {
+    const vs = tv.map(t => ecoViagem(t, comb));
+    let eco = 0, ev = 0, cb = 0, km = 0, nEst = 0, primeira = null;
+    vs.forEach(v => { eco += v.eco; ev += v.custo; cb += v.comb; km += v.t.km; if (v.est) nEst++; const d = ecoData(v.t); if (!primeira || d < primeira) primeira = d; });
+    const elT = document.getElementById('eco-total');
+    elT.textContent = (eco < 0 ? '− ' : '') + ecoBRL(Math.abs(eco), 2);
+    elT.style.color = eco >= 0 ? 'var(--green-light)' : 'var(--danger)';
+    document.getElementById('eco-total-sub').textContent = (eco >= 0 ? 'economizados' : 'gastos a mais') + ' em ' + vs.length + (vs.length === 1 ? ' viagem' : ' viagens') +
+      ' · ' + ecoNum(km, 0) + ' km · desde ' + ecoDataBR(primeira);
+    document.getElementById('eco-gasto-ev').textContent = ecoBRL(ev, 0);
+    document.getElementById('eco-gasto-comb').textContent = ecoBRL(cb, 0);
+    document.getElementById('eco-por-km').textContent = ecoBRL(eco / km, 3);
+    document.getElementById('eco-cob').textContent = nEst
+      ? (vs.length - nEst) + ' de ' + vs.length + ' viagens com custo informado; ' + nEst + ' estimada' + (nEst > 1 ? 's' : '') + ' com o preço médio no eletroposto (' + ecoBRL(ecoPrecoEP(), 2) + '/kWh).'
+      : 'Todas as ' + vs.length + ' viagens com custo informado.';
+
+    // Por mês (últimos 12 meses até o mês atual) e por ano
+    const porMes = {}, porAno = {};
+    vs.forEach(v => {
+      const d = ecoData(v.t), m = d.slice(0, 7), a = d.slice(0, 4);
+      porMes[m] = (porMes[m] || 0) + v.eco;
+      if (!porAno[a]) porAno[a] = { eco:0, km:0, n:0 };
+      porAno[a].eco += v.eco; porAno[a].km += v.t.km; porAno[a].n++;
+    });
+    const hoje = new Date(), meses = [];
+    for (let i = 11; i >= 0; i--) {
+      const dt = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+      const key = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+      meses.push({ key, lbl: ECO_MESES[dt.getMonth()], ano: dt.getFullYear(), v: porMes[key] || 0 });
+    }
+    drawEcoMesChart(meses);
+    document.getElementById('eco-anos').innerHTML = Object.keys(porAno).sort().reverse().map(a =>
+      `<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:4px 0"><span>${a} <span style="color:var(--text3)">(${porAno[a].n} ${porAno[a].n === 1 ? 'viagem' : 'viagens'} · ${ecoNum(porAno[a].km, 0)} km)</span></span><strong style="color:${porAno[a].eco >= 0 ? 'var(--green-light)' : 'var(--danger)'}">${porAno[a].eco < 0 ? '− ' : ''}${ecoBRL(Math.abs(porAno[a].eco), 0)}</strong></div>`).join('');
+
+    // Trajetos frequentes (ida e volta juntas; mínimo 2 viagens)
+    const grupos = {};
+    vs.forEach(v => {
+      const r = ecoRota(v.t); if (!r) return;
+      const a = ecoNorm(r.o), b = ecoNorm(r.d); if (!a || !b) return;
+      const key = [a, b].sort().join('|');
+      if (!grupos[key]) grupos[key] = { lbl: r.o + ' ↔ ' + r.d, n:0, km:0, eco:0, est:0 };
+      const g = grupos[key]; g.n++; g.km += v.t.km; g.eco += v.eco; if (v.est) g.est++;
+    });
+    const gs = Object.values(grupos).filter(g => g.n >= 2).sort((x, y) => y.n - x.n || y.eco - x.eco).slice(0, 6);
+    document.getElementById('eco-trajetos').innerHTML = gs.length ? gs.map(g =>
+      `<div style="border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;margin-bottom:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="font-size:12px;color:var(--text);font-weight:500">${escHtml(g.lbl)}</span><strong style="font-family:var(--mono);font-size:13px;color:${g.eco >= 0 ? 'var(--green-light)' : 'var(--danger)'}">${g.eco < 0 ? '− ' : ''}${ecoBRL(Math.abs(g.eco), 0)}</strong></div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:2px">${g.n} viagens · ${ecoNum(g.km / g.n, 1)} km em média · ${ecoBRL(g.eco / g.n, 2)} por viagem${g.est ? ' · ' + g.est + ' estimada' + (g.est > 1 ? 's' : '') : ''}</div>
+      </div>`).join('')
+      : '<p style="font-size:11px;color:var(--text3);font-family:var(--mono)">Nenhum trajeto repetido ainda. Preencha origem e destino ao registrar viagens; trajetos com 2 ou mais viagens aparecem aqui (ida e volta juntas).</p>';
+
+    // Por viagem (mais recentes primeiro)
+    const ord = vs.slice().sort((x, y) => (ecoData(y.t) > ecoData(x.t) ? 1 : ecoData(y.t) < ecoData(x.t) ? -1 : (y.t.id || 0) - (x.t.id || 0)));
+    document.getElementById('eco-viagens').innerHTML = ord.slice(0, ecoShow).map(v => {
+      const r = ecoRota(v.t);
+      const local = r ? r.o + ' → ' + r.d : ([v.t.posto, v.t.mun].filter(Boolean).join(', ') || '');
+      return `<div style="border-bottom:1px solid var(--border);padding:7px 0">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">
+          <span style="font-size:11px;font-family:var(--mono);color:var(--text2)">${ecoDataBR(ecoData(v.t))} · ${ecoNum(v.t.km, 1)} km${local ? ' <span style="color:var(--text3)">· ' + escHtml(local) + '</span>' : ''}</span>
+          <strong style="font-family:var(--mono);font-size:12px;white-space:nowrap;color:${v.eco >= 0 ? 'var(--green-light)' : 'var(--danger)'}">${v.eco < 0 ? '− ' : '+ '}${ecoBRL(Math.abs(v.eco), 2)}</strong>
+        </div>
+        <div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:1px">energia ${ecoBRL(v.custo, 2)}${v.est ? ' (estimado)' : ''} · ${comb.nome} ${ecoBRL(v.comb, 2)}</div>
+      </div>`;
+    }).join('');
+    document.getElementById('eco-mais').style.display = ord.length > ecoShow ? 'block' : 'none';
+  }
+  ecoRenderProj();
+}
+
+function ecoRenderProj(skipInput) {
+  const comb = ecoComb();
+  const vals = {};
+  Object.keys(ECO_PROJ).forEach(k => {
+    const p = ECO_PROJ[k], pv = ecoProjVal(k); vals[k] = pv.v;
+    const n = document.getElementById(p.n), r = document.getElementById(p.r);
+    // o número sempre acompanha; o slider só é reposicionado quando não foi ele que mudou
+    n.value = k === 'projEf' ? pv.v.toFixed(1) : Math.round(pv.v);
+    if (skipInput !== k) r.value = pv.v;
+    const src = document.getElementById(p.src);
+    let html;
+    if (pv.modo === 'manual') {
+      const a = p.auto();
+      html = 'Ajustado manualmente' + (a != null ? ` · <a onclick="ecoProjAuto('${k}')" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar meu histórico (${k === 'projEf' ? ecoNum(a, 1) : Math.round(a)})</a>` : ` · <a onclick="ecoProjAuto('${k}')" style="color:var(--green-light);cursor:pointer;text-decoration:underline">restaurar padrão</a>`);
+    } else html = pv.modo === 'auto' ? 'Automático: ' + p.srcTxt + '.' : 'Padrão (sem dados no histórico).';
+    // só reescreve se mudou: ao sair do campo (change) o link precisa continuar no lugar para receber o toque
+    if (src.dataset.h !== html) { src.innerHTML = html; src.dataset.h = html; }
+  });
+  const km = vals.projKm, pc = vals.projPctCasa / 100, ef = vals.projEf;
+  const ep = ecoPrecoEP();
+  const cpCasa = cfg.tarifa / (1 - perdaTipo('casa')) / ef;
+  const cpEP = ep / (1 - perdaTipo('dc-fast')) / ef;
+  const cpMisto = pc * cpCasa + (1 - pc) * cpEP;
+  const cpComb = comb.preco / comb.kml;
+  const cen = [
+    { k:'casa',  lbl:'Somente em casa',       cp:cpCasa,  cor:'var(--green)' },
+    { k:'ep',    lbl:'Somente no eletroposto', cp:cpEP,    cor:'var(--info)' },
+    { k:'misto', lbl:'Seu cenário',       cp:cpMisto, cor:'var(--green-light)', dest:true },
+    { k:'comb',  lbl:comb.Nome,           cp:cpComb,  cor:'var(--warn)' }
+  ];
+  document.getElementById('eco-proj-cards').innerHTML = cen.map(c =>
+    `<div class="metric" style="${c.dest ? 'border-color:var(--green);' : ''}border-left:3px solid ${c.cor}">
+      <p class="metric-label">${c.lbl}${c.k === 'misto' ? ' (' + Math.round(pc * 100) + '% casa)' : ''}</p>
+      <p class="metric-value">${ecoBRL(c.cp * km, 0)}<span class="metric-unit"> /mês</span></p>
+      <p class="metric-sub">${ecoBRL(c.cp, 3)}/km</p>
+    </div>`).join('');
+  drawEcoProjChart(cen.map(c => ({ lbl:c.lbl, v:c.cp * km, cor:c.cor, dest:c.dest })));
+  const linha = (lbl, cp, dest) => {
+    const a = (cpComb - cp) * km * 12, m = (cpComb - cp) * km;
+    const pct = cpComb > 0 ? Math.round((cpComb - cp) / cpComb * 100) : 0;
+    const cor = a >= 0 ? 'var(--green-light)' : 'var(--danger)';
+    const val = a >= 0 ? ecoBRL(a, 0) + '/ano' : '− ' + ecoBRL(-a, 0) + '/ano';
+    const sub = a >= 0 ? `${ecoBRL(m, 2)}/mês · ${pct}% mais barato` : `custo ${ecoBRL(-m, 2)}/mês a mais`;
+    return `<div style="padding:${dest ? '8px 10px' : '5px 0'};${dest ? 'background:var(--bg3);border:1px solid var(--green-dim);border-radius:var(--radius);margin-bottom:6px;' : 'border-bottom:1px solid var(--border);'}font-family:var(--mono)">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span style="color:var(--text2);font-size:${dest ? 13 : 11}px">${lbl}</span><strong style="color:${cor};font-size:${dest ? 15 : 12}px;white-space:nowrap">${val}</strong></div>
+      <div style="text-align:right;font-size:10px;color:var(--text3)">${sub}</div></div>`;
+  };
+  document.getElementById('eco-proj-anual').innerHTML =
+    `<p class="sl" style="margin-top:6px">Economia vs ${comb.nome}</p>` +
+    linha('Seu cenário', cpMisto, true) + linha('Somente em casa', cpCasa) + linha('Somente no eletroposto', cpEP);
+}
+
+// ─── ECONOMIA: gráficos SVG ──────────────────────────────────────────────────
+function ecoChartColors() {
+  const isLight = document.body.classList.contains('light');
+  return { gc: isLight ? '#d4ddd2' : '#2a3d28', tc: isLight ? '#7a9a78' : '#5a7a58' };
+}
+function ecoTick(v) { const a = Math.abs(v); return (v < 0 ? '−' : '') + (a >= 1000 ? (a / 1000).toLocaleString('pt-BR', { maximumFractionDigits:1 }) + 'k' : Math.round(a)); }
+function drawEcoMesChart(meses) {
+  const wrap = document.getElementById('eco-chart-mes'); if (!wrap) return;
+  const { gc, tc } = ecoChartColors();
+  const W = 300, H = 180, pad = { l:34, r:6, t:14, b:24 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const vs = meses.map(m => m.v);
+  let yMax = Math.max(0, ...vs), yMin = Math.min(0, ...vs);
+  if (yMax === yMin) yMax = 100;
+  const span = yMax - yMin; yMax += span * 0.12; if (yMin < 0) yMin -= span * 0.12;
+  const py = v => pad.t + ph * (1 - (v - yMin) / (yMax - yMin));
+  let out = '';
+  [0, .25, .5, .75, 1].forEach(f => { const v = yMin + (yMax - yMin) * f, y = py(v);
+    out += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="${gc}" stroke-width="0.5"/>`;
+    out += `<text x="${pad.l - 3}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="7.5" fill="${tc}" font-family="monospace">${ecoTick(v)}</text>`; });
+  const slot = pw / meses.length, bw = slot * 0.66, y0 = py(0);
+  meses.forEach((m, i) => {
+    const x = pad.l + i * slot + (slot - bw) / 2, y = py(m.v);
+    if (m.v !== 0) {
+      out += `<rect x="${x.toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y0 - y)).toFixed(1)}" rx="1.5" style="fill:${m.v >= 0 ? 'var(--green)' : 'var(--danger)'}" opacity="0.85"/>`;
+      out += `<text x="${(x + bw / 2).toFixed(1)}" y="${(m.v >= 0 ? y - 3 : y + 8).toFixed(1)}" text-anchor="middle" font-size="6.5" fill="${tc}" font-family="monospace">${ecoTick(m.v)}</text>`;
+    }
+    const lbl = m.lbl + ((i === 0 || m.lbl === 'jan') ? '/' + String(m.ano).slice(2) : '');
+    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - pad.b + 10}" text-anchor="middle" font-size="6.8" fill="${tc}" font-family="monospace">${lbl}</text>`;
+  });
+  out += `<line x1="${pad.l}" y1="${y0.toFixed(1)}" x2="${W - pad.r}" y2="${y0.toFixed(1)}" stroke="${tc}" stroke-width="0.8"/>`;
+  out += `<text x="${pad.l}" y="8" font-size="7" fill="${tc}" font-family="monospace">R$ economizados por mês</text>`;
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
+}
+function drawEcoProjChart(bars) {
+  const wrap = document.getElementById('eco-chart-proj'); if (!wrap) return;
+  const { gc, tc } = ecoChartColors();
+  const W = 300, H = 170, pad = { l:34, r:6, t:14, b:22 }, pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const yMax = Math.max(1, ...bars.map(b => b.v)) * 1.15;
+  const py = v => pad.t + ph * (1 - v / yMax);
+  let out = '';
+  [0, .25, .5, .75, 1].forEach(f => { const v = yMax * f, y = py(v);
+    out += `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${W - pad.r}" y2="${y.toFixed(1)}" stroke="${gc}" stroke-width="0.5"/>`;
+    out += `<text x="${pad.l - 3}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="7.5" fill="${tc}" font-family="monospace">${ecoTick(v)}</text>`; });
+  const slot = pw / bars.length, bw = slot * 0.56;
+  bars.forEach((b, i) => {
+    const x = pad.l + i * slot + (slot - bw) / 2, y = py(b.v);
+    out += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, py(0) - y).toFixed(1)}" rx="2" style="fill:${b.cor}${b.dest ? ';stroke:var(--text2);stroke-width:1' : ''}" opacity="${b.dest ? 1 : 0.85}"/>`;
+    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="7.5" fill="${tc}" font-family="monospace">R$ ${Math.round(b.v)}</text>`;
+    out += `<text x="${(x + bw / 2).toFixed(1)}" y="${H - pad.b + 10}" text-anchor="middle" font-size="6.8" fill="${tc}" font-family="monospace">${escHtml(b.lbl.replace('Somente no ', '').replace('Somente em ', ''))}</text>`;
+  });
+  out += `<text x="${pad.l}" y="8" font-size="7" fill="${tc}" font-family="monospace">Custo mensal projetado</text>`;
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">${out}</svg>`;
+}
+function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 
 // ─── VEHICLE DEFAULTS (usado quando não configurado) ─────────────────────────
 const VEH_DEFAULT = {
@@ -1210,7 +1715,7 @@ const CARROCERIA_DEFAULTS = {
 // ─── STATE ────────────────────────────────────────────────────────────────────
 let vehicle  = Object.assign({}, VEH_DEFAULT, JSON.parse(localStorage.getItem(SK.vehicle)||'{}'));
 let trips    = JSON.parse(localStorage.getItem(SK.trips)||'[]');
-let cfg      = JSON.parse(localStorage.getItem(SK.cfg)||'{"tarifa":0.95,"desconto":true}');
+let cfg      = normCfg(JSON.parse(localStorage.getItem(SK.cfg)||'null'));
 let margin   = 10, plMargem = 20;
 let calcAcVal=0, calcTrafVal=0, logAcVal=0.8, logTrafVal=0;
 let calcOcup=1, calcTopo=0;
@@ -1314,11 +1819,8 @@ function realAvgEf(arr) {
 }
 
 function tripCostPerKm(t) {
-  const kwh = tripKwh(t);
-  let tar = t.tarifa || (!isNaN(t.total) && t.total > 0 ? t.total/kwh : null);
-  if(t.tipo === 'casa' && !tar) tar = cfg.tarifa;
-  if(!tar) return null;
-  return kwh * tar / t.km;
+  const i = tripCustoInfo(t, false);
+  return i && t.km > 0 ? i.custo / t.km : null;
 }
 
 function inferirPerfil(v) { return v < 40 ? 'urbano' : v <= 60 ? 'misto' : 'estrada'; }
@@ -1362,8 +1864,8 @@ function cdFromCarroceria(tipo, custom) {
 }
 
 // ─── HELP BOXES (aberto na 1ª visita; depois recolhido; escolha do usuário lembrada) ───
-const HELP_TABS = { log:'help-log', recarga:'help-va', plan:'help-plan' };
-function helpKey(id){ return 'autonomia_ev_'+id; }
+const HELP_TABS = { log:'help-log', recarga:'help-va', plan:'help-plan', economia:'help-eco' };
+function helpKey(id){ return 'autonomia_ev_'+id+STORE_SUFFIX; }
 function helpGet(id){ try{ return localStorage.getItem(helpKey(id)); }catch(e){ return null; } }
 function helpSet(id,v){ try{ localStorage.setItem(helpKey(id),v); }catch(e){} }
 function applyHelp(id, open){
@@ -2011,8 +2513,8 @@ function previewLog() {
   }
   const kwh=(si-sf)*BATT*UTIL/100, ef=km/kwh, rangeEst=Math.round(BATT*UTIL*ef);
   const autTotal = !isNaN(aut)&&aut>0 ? Math.round(km+aut) : null;
-  let tarEf = tar || (!isNaN(tot)&&tot>0 ? tot/kwh : null);
-  const costKm = tarEf ? +(kwh*tarEf/km).toFixed(3) : null;
+  const ci = custoTrecho(kwh, document.getElementById('f-tipo').value, isNaN(tar)?null:tar, isNaN(tot)?null:tot);
+  const costKm = ci ? +(ci.c/km).toFixed(3) : null;
 
   // Comparação com eficiência indicada pelo painel (kWh/100km → km/kWh)
   let painelCompareHtml = '';
@@ -2273,7 +2775,7 @@ function renderTrechos() {
   panel.style.display='block';
   list.innerHTML=viagemAtiva.trechos.map(t=>{
     const kwh=(t.socI-t.socF)*vehicle.batt*vehicle.util/100, ef=(t.km/kwh).toFixed(2);
-    const tar=t.tarifa||(t.total&&kwh>0?t.total/kwh:null);
+    const ct=custoTrecho(kwh,t.tipo,t.tarifa,t.total);
     const topoLabel={0:'',1:'Subida','-1':'Descida',0.5:'Misto'};
     const condParts=[];
     if(t.ocup&&t.ocup>1) condParts.push(t.ocup+' ocup.');
@@ -2281,7 +2783,7 @@ function renderTrechos() {
     if(t.temp!=null) condParts.push(t.temp+'°C');
     const condStr=condParts.join(' · ');
     return`<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${t.n}</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${t.socI}%→${t.socF}%</span></div>
-    <div class="trecho-meta"><span>${t.km}km</span><span>${kwh.toFixed(1)}kWh</span><span>${ef}km/kWh</span>${t.efPainel?'<span>painel: '+(100/t.efPainel).toFixed(2)+'km/kWh</span>':''}${t.vel?'<span>'+t.vel.toFixed(0)+'km/h</span>':''}${tar?'<span>R$'+(kwh*tar).toFixed(2)+'</span>':''}${t.posto?'<span>'+t.posto+'</span>':''}</div>
+    <div class="trecho-meta"><span>${t.km}km</span><span>${kwh.toFixed(1)}kWh</span><span>${ef}km/kWh</span>${t.efPainel?'<span>painel: '+(100/t.efPainel).toFixed(2)+'km/kWh</span>':''}${t.vel?'<span>'+t.vel.toFixed(0)+'km/h</span>':''}${ct?'<span>R$'+ct.c.toFixed(2)+'</span>':''}${t.posto?'<span>'+t.posto+'</span>':''}</div>
     ${t.socPosRecarga!=null?'<div style="font-size:10px;color:var(--green-light);font-family:var(--mono);margin-top:4px">⚡ Recarregado até '+t.socPosRecarga+'% antes do próximo trecho</div>':''}
     ${condStr?'<div style="font-size:10px;color:var(--text3);font-family:var(--mono);opacity:0.75;margin-top:4px">'+condStr+'</div>':''}</div>`;
   }).join('');
@@ -2301,7 +2803,7 @@ function encerrarViagem() {
   const velFinal=avgVel||velFallback(perfilFinal);
   const fonte=viagemAtiva.perfilManual==='auto'?' (inferido)':' (manual)';
   let tc=0,hc=false;
-  t.forEach(x=>{const k=(x.socI-x.socF)*vehicle.batt*vehicle.util/100;const tar=x.tarifa||(x.total&&k>0?x.total/k:null);if(tar){tc+=k*tar;hc=true;}});
+  t.forEach(x=>{const k=(x.socI-x.socF)*vehicle.batt*vehicle.util/100;const r=custoTrecho(k,x.tipo,x.tarifa,x.total);if(r){tc+=r.c;hc=true;}});
   const postos=t.filter(x=>x.posto).map(x=>x.posto).join(' → ');
   const modos=t.map(x=>x.modo||'padrao');
   const modoFinal=modos.length===1?modos[0]:(modos.every(m=>m===modos[0])?modos[0]:'misto');
@@ -2327,6 +2829,7 @@ function encerrarViagem() {
   const tempFinal = temps.length ? temps.reduce((s,v)=>s+v,0)/temps.length : 25;
 
   trips.push({id:Date.now(),data:new Date().toISOString().slice(0,10),perfil:perfilFinal,modo:modoFinal,
+    orig:viagemAtiva.origem||'',dest:viagemAtiva.destino||'',
     socI:viagemAtiva.socInicio,socF:viagemAtiva.socAtual,km:tk,kwhReal:tw,autR:null,vel:velFinal,velCalc:velCalcFinal,
     temp:tempFinal,ac:acFinal,traf:trafFinal,ocup:ocupFinal,topo:topoFinal,tipo:t[t.length-1].tipo||'ac-rapido',tarifa:hc?tc/tw:null,total:hc?tc:null,
     posto:postos,mun:'',oper:'',obs:((viagemAtiva.origem||viagemAtiva.destino)?((viagemAtiva.origem||'')+' → '+(viagemAtiva.destino||'')).trim()+' ':'')+'('+t.length+' trecho'+(t.length>1?'s':'')+', '+perfilFinal+fonte+')',trechos:t});
@@ -2523,7 +3026,7 @@ function importData(e) {
     try{
       const d=JSON.parse(ev.target.result);
       if(d.trips){trips=d.trips;localStorage.setItem(SK.trips,JSON.stringify(trips));}
-      if(d.cfg){cfg=d.cfg;localStorage.setItem(SK.cfg,JSON.stringify(cfg));applyConfigUI();}
+      if(d.cfg){cfg=normCfg(d.cfg);localStorage.setItem(SK.cfg,JSON.stringify(cfg));applyConfigUI();}
       if(d.vehicle){vehicle=d.vehicle;localStorage.setItem(SK.vehicle,JSON.stringify(vehicle));loadVehicleForm();updateHeader();updateConfigAbout();}
       computeCalib();updateCalc();updateNoVehicleBanners();
       document.getElementById('imp-fb').textContent='';
@@ -2535,6 +3038,8 @@ function importData(e) {
 function applyConfigUI() {
   document.getElementById('cfg-tarifa').value=cfg.tarifa||'';
   document.getElementById('tog-desconto').classList.toggle('on',cfg.desconto!==false);
+  document.getElementById('cfg-perda-ac').value=cfg.perdaAC;
+  document.getElementById('cfg-perda-dc').value=cfg.perdaDC;
 }
 
 // ─── PLANEJAR ─────────────────────────────────────────────────────────────────
@@ -2971,12 +3476,13 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
 
 // ─── TAB SWITCH ───────────────────────────────────────────────────────────────
 function switchTab(t) {
-  const tabs=['veiculo','calc','log','recarga','stats','config','plan'];
+  const tabs=['veiculo','calc','log','recarga','stats','economia','config','plan'];
   document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',tabs[i]===t));
   document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
   document.getElementById('pane-'+t).classList.add('active');
   helpMarkSeen(t);
   if(t==='stats')  renderStats();
+  if(t==='economia') renderEconomia();
   if(t==='calc')   requestAnimationFrame(()=>updateCalc());
   if(t==='plan')   { document.getElementById('pl-margem-ctrl').querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===1)); }
 }
@@ -2989,58 +3495,13 @@ function toggleTheme() {
   document.getElementById('theme-toggle').textContent = isLight ? '◑ escuro' : '☀ claro';
   requestAnimationFrame(()=>updateCalc());
   if(document.getElementById('pane-stats').classList.contains('active')){renderStats();}
+  if(document.getElementById('pane-economia').classList.contains('active')){renderEconomia();}
 }
 
 // ─── SERVICE WORKER ───────────────────────────────────────────────────────────
+// /sw.js (raiz do site): rede primeiro para páginas, cache só offline. Ver comentários no sw.js.
 if('serviceWorker' in navigator){
-  const APP_VERSION = document.querySelector('meta[name="version"]').content;
-  const sw=`
-const CACHE='autonomia-ev-v${APP_VERSION}';
-const ASSETS=['https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap'];
-
-self.addEventListener('install',e=>{
-  self.skipWaiting();
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS).catch(()=>{})));
-});
-
-self.addEventListener('activate',e=>{
-  e.waitUntil(
-    caches.keys().then(keys=>Promise.all(
-      keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))
-    )).then(()=>self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch',e=>{
-  const isPage = e.request.mode==='navigate' || e.request.destination==='document';
-  if(isPage){
-    e.respondWith(
-      fetch(e.request).then(res=>{
-        const cl=res.clone();
-        caches.open(CACHE).then(c=>c.put(e.request,cl));
-        return res;
-      }).catch(()=>caches.match(e.request))
-    );
-  } else {
-    e.respondWith(
-      caches.match(e.request).then(r=>{
-        const fetchPromise = fetch(e.request).then(res=>{
-          const cl=res.clone();
-          caches.open(CACHE).then(c=>c.put(e.request,cl));
-          return res;
-        }).catch(()=>r);
-        return r || fetchPromise;
-      })
-    );
-  }
-});
-  `;
-  const blob=new Blob([sw],{type:'application/javascript'});
-  navigator.serviceWorker.register(URL.createObjectURL(blob)).then(()=>{
-    if(navigator.serviceWorker.controller){
-      navigator.serviceWorker.addEventListener('controllerchange', ()=>location.reload());
-    }
-  }).catch(()=>{});
+  navigator.serviceWorker.register('/sw.js').catch(()=>{});
 }
 
 // ─── INIT ─────────────────────────────────────────────────────────────────────
@@ -3059,6 +3520,7 @@ document.getElementById('va-hora-inicio').value = new Date().getHours().toString
 document.getElementById('pl-margem-ctrl').querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
 renderParadasFixasUI();
 initHelp();
+if(STORE_SUFFIX){ document.getElementById('test-banner').style.display='block'; }
 { const v=document.querySelector('meta[name="version"]'), el=document.getElementById('app-ver'); if(v&&el) el.textContent=v.content; }
 
 loadVehicleForm();
