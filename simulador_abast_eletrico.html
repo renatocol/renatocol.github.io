@@ -266,6 +266,20 @@
   .btn-reset:hover { border-color: var(--blue); color: var(--blue); }
 
   /* Footer */
+
+  /* Divulgação do app Autonomia EV */
+  .app-promo { display: flex; align-items: center; gap: 14px; margin: 18px 0 4px; padding: 14px 16px;
+    background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--green);
+    border-radius: 10px; text-decoration: none; color: var(--text); transition: border-color .15s; }
+  .app-promo:hover { border-color: var(--green); }
+  .app-promo-icon { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 10px; background: #1d9e75;
+    display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .app-promo-txt { flex: 1; font-size: 13px; line-height: 1.5; }
+  .app-promo-txt strong { font-weight: 600; }
+  .app-promo-txt span { display: block; color: var(--muted); font-size: 12px; }
+  .app-promo-cta { flex: 0 0 auto; font-family: var(--mono); font-size: 12px; color: var(--green); white-space: nowrap; }
+  @media (max-width: 480px) { .app-promo { flex-wrap: wrap; } .app-promo-cta { width: 100%; text-align: right; } }
+
   footer {
     margin-top: 2.5rem;
     padding-top: 1.25rem;
@@ -425,6 +439,16 @@
       <p class="card-sub" id="lbl-anual-dom">doméstico vs combustão</p>
     </div>
   </div>
+
+  <!-- APP AUTONOMIA EV -->
+  <a class="app-promo" href="https://play.google.com/store/apps/details?id=io.github.renatocol.autonomia_ev" target="_blank" rel="noopener">
+    <div class="app-promo-icon" aria-hidden="true">⚡</div>
+    <div class="app-promo-txt">
+      <strong>Já tem um carro elétrico?</strong>
+      <span>Com o Autonomia EV você registra suas viagens e vê quanto economiza de verdade em relação à gasolina ou ao etanol. Gratuito, sem anúncios.</span>
+    </div>
+    <div class="app-promo-cta">Google Play →</div>
+  </a>
 
   <!-- RESET -->
   <button class="btn-reset" id="btn-reset">
