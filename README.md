@@ -6,6 +6,27 @@ Repositório de aplicativos e simuladores desenvolvidos com HTML, CSS e JavaScri
 
 ## Apps disponíveis
 
+### 🔋 Autonomia EV — disponível no Google Play
+**[Baixar no Google Play](https://play.google.com/store/apps/details?id=io.github.renatocol.autonomia_ev)** · [versão web: renatocol.github.io/autonomia_ev.html](https://renatocol.github.io/autonomia_ev.html)
+
+App para quem tem carro elétrico: mostra o consumo real, a autonomia e quanto você economiza em relação a um carro a gasolina ou etanol. Funciona com qualquer veículo elétrico e é gratuito, sem anúncios, sem cadastro e sem compras internas. Os dados ficam salvos só no seu dispositivo.
+
+**Funcionalidades:**
+
+Economia real em relação à gasolina ou ao etanol: no total, por mês, por ano, por viagem e nos trajetos frequentes, com projeção anual no seu ritmo de uso. O custo considera as perdas na recarga.
+
+Calculadora de autonomia com modelo físico de consumo que se ajusta aos seus dados reais, considerando velocidade, temperatura, ar-condicionado, tráfego, número de ocupantes e topografia.
+
+Registro de viagens ponta a ponta ou trecho a trecho (Viagem ativa), histórico com gráficos de eficiência e planejamento de viagens longas com paradas de recarga.
+
+Tema claro/escuro, exportação/importação de dados em JSON e funcionamento offline.
+
+**Tecnologia:** HTML · CSS · JavaScript puro · SVG · localStorage · Android (Trusted Web Activity)
+
+© 2026 Renato Perim Colistete · desenvolvido com assistência de Claude (Anthropic)
+
+---
+
 ### ⚡ Simulador Abastecimento Elétrico
 [`simulador_abast_eletrico.html`](./simulador_abast_eletrico.html)
 
@@ -19,34 +40,7 @@ Para instalar como app no celular: menu do navegador (⋮) → Adicionar à tela
 
 Configure tarifas, preços e quilometragem diretamente pelos sliders. O app funciona offline após a primeira visita e salva todos os dados localmente no dispositivo.
 
-**Tecnologia:** HTML · CSS · JavaScript puro · SVG · localStorage
-
-© 2026 Renato Perim Colistete · desenvolvido com assistência de Claude (Anthropic)
-
----
-
-### 🚗 Spark EV App
-[`spark_euv_app.html`](./spark_euv_app.html)
-
-Aplicativo web progressivo (PWA) para monitoramento de consumo e planejamento de viagens do Chevrolet Spark EUV (2026). O app é desenvolvido como arquivo HTML único, sem dependências externas, instalável na tela inicial do celular.
-
-**Funcionalidades:**
-
-Calculadora de autonomia com modelo de consumo calibrado pelos dados reais do veículo (Cr=0,010 · Cd~0,38 · massa 1.345 kg · pneus 205/60 R16), ajustável por velocidade, temperatura, A/C, tráfego, número de ocupantes e topografia.
-
-Registro de viagens ponta a ponta ou trecho a trecho (Viagem ativa), com cálculo automático de eficiência, velocidade média e custo por km.
-
-Histórico com calibração automática do modelo, gráficos de eficiência por viagem e ao longo dos km acumulados.
-
-Planejamento de viagem com cálculo de paradas de recarga, tempo estimado e links para Google Maps e Carregados.com.br.
-
-Suporte a tema claro/escuro, exportação/importação de dados em JSON e funcionamento 100% offline.
-
-**Como usar:**
-
-Acesse diretamente pelo navegador: [renatocol.github.io/spark_euv_app.html](https://renatocol.github.io/spark_euv_app.html)
-
-Para instalar como app no celular: menu do navegador (⋮) → Adicionar à tela inicial. O app funciona offline após a primeira visita e salva todos os dados localmente no dispositivo.
+> **Já tem um carro elétrico?** Com o [Autonomia EV](https://play.google.com/store/apps/details?id=io.github.renatocol.autonomia_ev) você registra suas viagens e vê quanto economiza de verdade.
 
 **Tecnologia:** HTML · CSS · JavaScript puro · SVG · localStorage
 
