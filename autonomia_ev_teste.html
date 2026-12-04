@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="49">
+<meta name="version" content="50">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -233,6 +233,25 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
 .eco-num::-webkit-outer-spin-button, .eco-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 #pane-economia .range-label { align-items: center; }
 #pane-economia .range-row .fhint { margin-top: 4px; }
+
+/* IMPORTAR TRAJETO (GPX) */
+.gpx-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.gpx-box .btn { font-size: 12px; padding: 7px 12px; }
+.gpx-box .fhint { margin: 0; }
+.gpx-card { border: 1px solid var(--green-dim); background: var(--bg3); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-family: var(--mono); }
+.gpx-tit { font-size: 12px; color: var(--green-light); font-weight: 500; margin-bottom: 6px; }
+.gpx-tit span { color: var(--text3); font-weight: 400; font-size: 10px; margin-left: 6px; word-break: break-all; }
+.gpx-lin { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.gpx-aviso { font-size: 10px; color: var(--warn); line-height: 1.6; margin-top: 5px; }
+.gpx-esc a { color: var(--text2); text-decoration: underline; cursor: pointer; margin: 0 2px; }
+.gpx-esc a.on { color: var(--green-light); font-weight: 500; text-decoration: none; }
+.gpx-bts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.gpx-bts .btn { font-size: 12px; padding: 7px 12px; }
+.gpx-ok { font-size: 11px; color: var(--green-light); font-family: var(--mono); line-height: 1.6; margin-bottom: 12px; }
+.gpx-ok a { color: var(--text3); text-decoration: underline; cursor: pointer; margin-left: 6px; }
+.eco-linha { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg3); font-family: var(--mono); font-size: 12px; color: var(--text2); }
+.eco-linha strong { font-size: 14px; }
+.eco-linha-sub { width: 100%; font-size: 10px; color: var(--text3); }
 </style>
 </head>
 <body>
@@ -593,7 +612,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <span style="color:var(--green-light)">2.</span> Informe a distância percorrida, os horários e as demais informações solicitadas<br>
     <span style="color:var(--green-light)">3.</span> Se houver paradas, informe o tempo parado; a velocidade média será calculada sobre o tempo efetivo em movimento<br>
     <span style="color:var(--green-light)">4.</span> Toque em <em>Registrar viagem</em>; os dados entram no Histórico e calibram o modelo<br><br>
-    💡 Dica: tire foto do painel na partida e na chegada, para depois inserir os dados no app com calma.
+    💡 Dica: tire foto do painel na partida e na chegada, para depois inserir os dados no app com calma.<br><br>
+    📍 <span style="color:var(--text2);font-weight:500">Trajeto por GPS (opcional):</span> grave a viagem com o app gratuito <strong style="color:var(--text2)">GPS Logger</strong> (BasicAirData, na Play Store), exporte o trajeto em GPX e toque em <em>Importar trajeto (GPX)</em>, em Percurso. Distância, horários, paradas e sugestões de topografia, perfil e tráfego são preenchidos; confira antes de registrar. O trajeto em si não é guardado.
     </div>
   </div>
 
@@ -639,6 +659,12 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <div class="fg"><label>Aut. restante (km)</label><input type="number" id="f-aut" min="0" placeholder="ex: 190" oninput="previewLog()"></div>
     </div>
     <p class="sdiv">Percurso</p>
+    <div class="gpx-box">
+      <button class="btn" type="button" onclick="document.getElementById('gpx-file').click()">📍 Importar trajeto (GPX)</button>
+      <span class="fhint">opcional · preenche distância, horários e paradas</span>
+      <input type="file" id="gpx-file" style="display:none" onchange="gpxArquivo(this)">
+    </div>
+    <div id="gpx-resumo" style="display:none"></div>
     <div class="fg" style="margin-bottom:8px">
       <label>Distância (km)</label>
       <input type="number" id="f-km" min="1" step="0.1" placeholder="ex: 95.4" oninput="calcLogVel();previewLog()">
@@ -1683,6 +1709,221 @@ function drawEcoProjChart(bars) {
 }
 function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])); }
 
+// ─── IMPORTAR TRAJETO (GPX) ──────────────────────────────────────────────────
+// Lê o arquivo GPX no próprio aparelho (nada é enviado) e resume a viagem.
+// As coordenadas NÃO são guardadas: só o resumo vai para o formulário e para a viagem salva.
+// Formatos testados: GPS Logger (BasicAirData, GPX 1.1), GPSLogger (mendhak, GPX 1.0), OpenTracks (GPX 1.1).
+const GPX_GAP_TUNEL = 15, GPX_GAP_PARADA = 300, GPX_GAP_VIAGEM = 1800;   // segundos
+function gpxLerPontos(texto) {
+  let doc;
+  try { doc = new DOMParser().parseFromString(texto, 'application/xml'); } catch (e) { return null; }
+  if (!doc || doc.getElementsByTagName('parsererror').length) return null;
+  const els = doc.getElementsByTagNameNS('*', 'trkpt');
+  const pts = [];
+  const filho = (el, nome) => { const c = el.getElementsByTagNameNS('*', nome); return c.length ? c[0].textContent.trim() : null; };
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i];
+    const lat = parseFloat(el.getAttribute('lat')), lon = parseFloat(el.getAttribute('lon'));
+    const tt = filho(el, 'time'); if (isNaN(lat) || isNaN(lon) || !tt) continue;
+    const t = Date.parse(tt); if (isNaN(t)) continue;
+    const ele = filho(el, 'ele'), spd = filho(el, 'speed');
+    pts.push({ lat, lon, t, ele: ele != null && !isNaN(parseFloat(ele)) ? parseFloat(ele) : null,
+               spd: spd != null && !isNaN(parseFloat(spd)) ? parseFloat(spd) : null });
+  }
+  pts.sort((a, b) => a.t - b.t);
+  return pts;
+}
+function gpxDist(p, q) {
+  const R = 6371000, rad = x => x * Math.PI / 180;
+  const dLa = rad(q.lat - p.lat), dLo = rad(q.lon - p.lon);
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(p.lat)) * Math.cos(rad(q.lat)) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// Divide em viagens separadas quando há intervalo de mais de 30 min sem pontos
+function gpxDividir(pts) {
+  const partes = [[pts[0]]];
+  for (let i = 1; i < pts.length; i++) {
+    if ((pts[i].t - pts[i - 1].t) / 1000 > GPX_GAP_VIAGEM) partes.push([]);
+    partes[partes.length - 1].push(pts[i]);
+  }
+  return partes.filter(p => p.length >= 2);
+}
+function gpxResumo(pts) {
+  if (!pts || pts.length < 2) return null;
+  const nSpd = pts.filter(p => p.spd != null).length, usaSpd = nSpd >= pts.length * 0.8;
+  let d = 0, parado = 0;
+  if (usaSpd) {
+    for (let i = 1; i < pts.length; i++) {
+      const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
+      if (dt > GPX_GAP_PARADA) { parado += dt; d += gpxDist(pts[i - 1], pts[i]); continue; }   // sem sinal por muito tempo: parado
+      if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); continue; }                  // túnel/perda curta: linha reta, em movimento
+      const a = pts[i].spd ?? pts[i - 1].spd, b = pts[i - 1].spd ?? pts[i].spd, v = (a + b) / 2;
+      d += v * dt; if (v < 1.0) parado += dt;                                                   // parado: < 3,6 km/h
+    }
+  } else {
+    // Sem velocidade gravada: posições suavizadas, âncora de 10 m; paradas pelo deslocamento em ±15 s
+    const sp = pts.map((p, i) => { const a = pts.slice(Math.max(0, i - 2), i + 3);
+      return { lat: a.reduce((x, q) => x + q.lat, 0) / a.length, lon: a.reduce((x, q) => x + q.lon, 0) / a.length }; });
+    let anc = sp[0], lo = 0, hi = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
+      if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); anc = sp[i]; if (dt > GPX_GAP_PARADA) parado += dt; continue; }
+      const s2 = gpxDist(anc, sp[i]); if (s2 >= 10) { d += s2; anc = sp[i]; }
+      while (pts[lo].t < pts[i].t - 15000) lo++;
+      while (hi < pts.length - 1 && pts[hi + 1].t <= pts[i].t + 15000) hi++;
+      const span = (pts[hi].t - pts[lo].t) / 1000;
+      if (span > 0 && gpxDist(sp[lo], sp[hi]) / span < 1.0) parado += dt;
+    }
+  }
+  const totalS = (pts[pts.length - 1].t - pts[0].t) / 1000;
+  // Altimetria: média por distância (±300 m) + histerese de 5 m
+  let ganho = null, perda = null, net = null;
+  const ce = pts.filter(p => p.ele != null);
+  if (ce.length >= 10) {
+    ganho = 0; perda = 0;
+    const cum = [0]; for (let i = 1; i < ce.length; i++) cum.push(cum[i - 1] + gpxDist(ce[i - 1], ce[i]));
+    const sm = []; let lo = 0, hi = 0, soma = 0;
+    for (let i = 0; i < ce.length; i++) {
+      while (hi < ce.length && cum[hi] <= cum[i] + 300) { soma += ce[hi].ele; hi++; }
+      while (cum[lo] < cum[i] - 300) { soma -= ce[lo].ele; lo++; }
+      sm.push(soma / (hi - lo));
+    }
+    let ref = sm[0];
+    for (const e of sm) { if (e - ref >= 5) { ganho += e - ref; ref = e; } else if (ref - e >= 5) { perda += ref - e; ref = e; } }
+    net = sm[sm.length - 1] - sm[0];
+  }
+  const km = d / 1000, movS = Math.max(1, totalS - parado), vMed = km / (movS / 3600);
+  // Sugestões (limites iniciais; a calibrar com viagens reais)
+  let topo = null;
+  if (net != null && km >= 0.5) {
+    const netKm = net / km, varKm = (ganho + perda) / km;
+    topo = netKm >= 8 ? 1 : netKm <= -8 ? -1 : varKm >= 15 ? 0.5 : 0;
+  }
+  const perfil = vMed < 35 ? 'urbano' : vMed > 65 ? 'estrada' : 'misto';
+  const fracPar = totalS > 0 ? parado / totalS : 0;
+  const traf = fracPar < 0.05 ? 0 : fracPar < 0.15 ? 12 : fracPar < 0.30 ? 25 : 40;
+  return { n: pts.length, usaSpd, km, inicio: new Date(pts[0].t), fim: new Date(pts[pts.length - 1].t),
+           totalMin: Math.round(totalS / 60), paradoMin: Math.round(parado / 60), paradoMinExato: parado / 60, vMed,
+           ganho: ganho == null ? null : Math.round(ganho), perda: perda == null ? null : Math.round(perda),
+           net: net == null ? null : Math.round(net), topo, perfil, traf };
+}
+
+// ─── IMPORTAR TRAJETO: interface no Registrar ────────────────────────────────
+let gpxEstado = null;      // { nome, partes, escolha, resumo, aplicado }
+const GPX_TOPO_TXT = { '0':'Plano', '1':'Subida', '-1':'Descida', '0.5':'Misto' };
+const GPX_TRAF_TXT = { 0:'Livre', 12:'Ocasional', 25:'Moderado', 40:'Intenso' };
+const GPX_PERFIL_TXT = { urbano:'Urbano', misto:'Misto', estrada:'Estrada' };
+function gpxPad(n) { return String(n).padStart(2, '0'); }
+function gpxDataLocal(d) { return d.getFullYear() + '-' + gpxPad(d.getMonth() + 1) + '-' + gpxPad(d.getDate()); }
+function gpxHora(d) { d = new Date(Math.round(d.getTime() / 60000) * 60000); return gpxPad(d.getHours()) + ':' + gpxPad(d.getMinutes()); }   // arredonda ao minuto
+function gpxNum(v, dd) { return v.toLocaleString('pt-BR', { minimumFractionDigits: dd, maximumFractionDigits: dd }); }
+
+function gpxArquivo(input) {
+  const f = input.files && input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (f.size > 50 * 1024 * 1024) { showToast('⚠ Arquivo grande demais (máx. 50 MB).', 'err', 5); return; }
+  const rd = new FileReader();
+  rd.onload = () => gpxProcessar(f.name, String(rd.result || ''));
+  rd.onerror = () => showToast('⚠ Não foi possível ler o arquivo.', 'err', 5);
+  rd.readAsText(f);
+}
+function gpxProcessar(nome, texto) {
+  const pts = gpxLerPontos(texto);
+  if (!pts) { showToast('⚠ Este arquivo não parece ser um GPX válido.', 'err', 6); return; }
+  if (pts.length < 2) { showToast('⚠ O arquivo não tem pontos de trajeto com horário (trkpt).', 'err', 6); return; }
+  const partes = gpxDividir(pts);
+  if (!partes.length) { showToast('⚠ O arquivo não tem pontos suficientes.', 'err', 6); return; }
+  gpxEstado = { nome, partes, escolha: partes.length > 1 ? 'primeira' : 'tudo', aplicado: false };
+  gpxCalcular();
+}
+function gpxEscolher(e) { if (!gpxEstado) return; gpxEstado.escolha = e; gpxCalcular(); }
+function gpxCalcular() {
+  const g = gpxEstado;
+  const pts = g.escolha === 'primeira' ? g.partes[0] : g.partes.flat();
+  g.resumo = gpxResumo(pts);
+  gpxRender();
+}
+function gpxRender() {
+  const box = document.getElementById('gpx-resumo');
+  const g = gpxEstado;
+  if (!g || !g.resumo) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  box.style.display = 'block';
+  const r = g.resumo;
+  if (g.aplicado) {
+    box.innerHTML = `<div class="gpx-ok">✓ Trajeto aplicado ao formulário (${escHtml(g.nome)}). Confira os campos e complete o SoC antes de registrar.
+      <a onclick="gpxDescartar()">remover marca</a></div>`;
+    return;
+  }
+  const meiaNoite = gpxDataLocal(r.inicio) !== gpxDataLocal(r.fim);
+  const avisos = [];
+  if (g.partes.length > 1) avisos.push(`O arquivo parece ter <strong>${g.partes.length} viagens</strong> (intervalo de mais de 30 min sem registro).
+    <span class="gpx-esc"><a class="${g.escolha === 'primeira' ? 'on' : ''}" onclick="gpxEscolher('primeira')">só a primeira</a> · <a class="${g.escolha === 'tudo' ? 'on' : ''}" onclick="gpxEscolher('tudo')">tudo junto</a></span>`);
+  if (!r.usaSpd) avisos.push('O arquivo não traz a velocidade de cada ponto; a distância foi calculada pelas posições e pode ficar até ~5% maior.');
+  if (r.ganho == null) avisos.push('O arquivo não traz altitude; a topografia não será alterada.');
+  if (meiaNoite) avisos.push('A viagem passa da meia-noite: a data usada é a da partida.');
+  if (r.totalMin >= 1440) avisos.push('A gravação dura mais de 24 h; os horários do formulário não comportam isso. Confira os valores.');
+  if (r.km < 0.5) avisos.push('Distância muito curta; confira se é o arquivo certo.');
+  const sug = [];
+  if (r.topo != null) sug.push('topografia <strong>' + GPX_TOPO_TXT[String(r.topo)] + '</strong>');
+  sug.push('perfil <strong>' + GPX_PERFIL_TXT[r.perfil] + '</strong>');
+  sug.push('tráfego <strong>' + GPX_TRAF_TXT[r.traf] + '</strong>');
+  box.innerHTML = `<div class="gpx-card">
+    <div class="gpx-tit">Trajeto importado <span>${escHtml(g.nome)}</span></div>
+    <div class="gpx-lin">${ecoDataBR(gpxDataLocal(r.inicio))} · partida ${gpxHora(r.inicio)} → chegada ${gpxHora(r.fim)} · <strong>${gpxNum(r.km, 1)} km</strong></div>
+    <div class="gpx-lin">Parado: ${r.paradoMin} min · média em movimento: <strong>${gpxNum(r.vMed, 1)} km/h</strong>${r.ganho != null ? ' · desnível +' + r.ganho + ' m / −' + r.perda + ' m' : ''}</div>
+    <div class="gpx-lin">Sugestões: ${sug.join(' · ')}</div>
+    ${avisos.map(a => `<div class="gpx-aviso">${a}</div>`).join('')}
+    <div class="gpx-bts"><button class="btn btn-green" onclick="gpxAplicar()">Aplicar ao formulário</button><button class="btn" onclick="gpxCancelar()">Cancelar</button></div>
+    <p class="fhint" style="margin-top:6px">O trajeto (as coordenadas) não é guardado: só estes valores vão para o formulário.</p>
+  </div>`;
+}
+function gpxClicarSeg(ctrlId, idx) {
+  const el = document.getElementById(ctrlId); if (!el) return;
+  const b = el.querySelectorAll('.seg-btn')[idx]; if (b) b.click();
+}
+function gpxAplicar() {
+  const g = gpxEstado; if (!g || !g.resumo) return;
+  const r = g.resumo;
+  document.getElementById('f-data').value = gpxDataLocal(r.inicio);
+  document.getElementById('f-thora').value = gpxHora(r.inicio);
+  document.getElementById('f-tcheg').value = gpxHora(r.fim);
+  const hm = h => { const [x, y] = h.split(':').map(Number); return x * 60 + y; };
+  let totForm = hm(gpxHora(r.fim)) - hm(gpxHora(r.inicio)); if (totForm <= 0) totForm += 1440;
+  const movMin = (r.fim - r.inicio) / 60000 - r.paradoMinExato;
+  document.getElementById('f-paradas').value = Math.max(0, Math.round(totForm - movMin));
+  document.getElementById('f-km').value = (Math.round(r.km * 10) / 10).toFixed(1);
+  document.getElementById('f-perfil').value = r.perfil;
+  if (r.topo != null) gpxClicarSeg('log-ctrl-topo', [0, 1, -1, 0.5].indexOf(r.topo));
+  gpxClicarSeg('log-ctrl-traf', [0, 12, 25, 40].indexOf(r.traf));
+  g.aplicado = true;
+  calcLogVel();
+  gpxRender();
+  showToast('✓ Trajeto aplicado. Confira os campos e complete o SoC.', 'ok', 4);
+}
+function gpxCancelar() { gpxEstado = null; gpxRender(); }
+function gpxDescartar() { gpxEstado = null; gpxRender(); }
+// Resumo guardado com a viagem (sem coordenadas)
+function gpxMetaParaViagem() {
+  const g = gpxEstado; if (!g || !g.aplicado || !g.resumo) return null;
+  const r = g.resumo;
+  return { pontos: r.n, paradoMin: r.paradoMin, ganho: r.ganho, perda: r.perda, kmGpx: +r.km.toFixed(2), velGravada: r.usaSpd };
+}
+
+// ─── ECONOMIA NO REGISTRAR E NA VIAGEM ATIVA ─────────────────────────────────
+function ecoLinhaHtml(tPseudo) {
+  if (!(tPseudo.km > 0)) return '';
+  const comb = ecoComb(), v = ecoViagem(tPseudo, comb);
+  if (!(v.comb > 0)) return '';
+  const pos = v.eco >= 0, cor = pos ? 'var(--green-light)' : 'var(--danger)';
+  return `<div class="eco-linha"><span>Economia vs ${comb.nome}</span><strong style="color:${cor}">${pos ? '' : '− '}${ecoBRL(Math.abs(v.eco), 2)}</strong>
+    <div class="eco-linha-sub">energia ${ecoBRL(v.custo, 2)}${v.est ? ' (estimada, preço médio no eletroposto)' : ''} · ${comb.nome} ${ecoBRL(v.comb, 2)} (${gpxNum(comb.kml, 1)} km/L a ${ecoBRL(comb.preco, 2)})</div></div>`;
+}
+function ecoTextoCurto(tPseudo) {
+  const comb = ecoComb(), v = ecoViagem(tPseudo, comb);
+  return (v.eco >= 0 ? 'economia de ' : 'custo a mais de ') + ecoBRL(Math.abs(v.eco), 2) + ' vs ' + comb.nome;
+}
+
 // ─── VEHICLE DEFAULTS (usado quando não configurado) ─────────────────────────
 const VEH_DEFAULT = {
   nome:'',apelido:'',
@@ -2535,7 +2776,8 @@ function previewLog() {
     ${costKm?`<div class="metric"><p class="metric-label">Custo/km</p><p class="metric-value">R$${costKm}</p></div>`:''}
   </div>
   ${autTotal?`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Painel: ${autTotal} km vs. calculado: ${rangeEst} km (dif. ${Math.abs(autTotal-rangeEst)} km)</div>`:''}
-  ${painelCompareHtml}`;
+  ${painelCompareHtml}
+  ${ecoLinhaHtml({km, socI:si, socF:sf, tipo:document.getElementById('f-tipo').value, tarifa:isNaN(tar)?null:tar, total:isNaN(tot)?null:tot})}`;
 }
 
 function toggleLogRecargaAlerta() {
@@ -2568,7 +2810,8 @@ function addTrip() {
     tarifa:parseFloat(document.getElementById('f-tarifa').value)||null,
     total:parseFloat(document.getElementById('f-total').value)||null,
     posto:document.getElementById('f-posto').value.trim(), mun:document.getElementById('f-mun').value.trim(),
-    oper:document.getElementById('f-oper').value.trim(), obs:document.getElementById('f-obs').value.trim()
+    oper:document.getElementById('f-oper').value.trim(), obs:document.getElementById('f-obs').value.trim(),
+    ...(gpxMetaParaViagem() ? { fonte:'gpx', gpx:gpxMetaParaViagem() } : {})
   });
   localStorage.setItem(SK.trips, JSON.stringify(trips));
   computeCalib();
@@ -2580,6 +2823,7 @@ function addTrip() {
   logOcupVal=1; logTopoVal=0;
   ['log-ctrl-ocup','log-ctrl-topo'].forEach(id=>{const el=document.getElementById(id);if(el)el.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));});
   showToast('✓ Viagem registrada! Total: '+trips.length+(trips.length===1?' viagem.':' viagens.'),'ok',4);
+  gpxEstado=null; gpxRender();
   setStatus(trips.length+(trips.length===1?' viagem registrada':' viagens registradas'));
 }
 
@@ -2786,14 +3030,14 @@ function renderTrechos() {
     <div class="trecho-meta"><span>${t.km}km</span><span>${kwh.toFixed(1)}kWh</span><span>${ef}km/kWh</span>${t.efPainel?'<span>painel: '+(100/t.efPainel).toFixed(2)+'km/kWh</span>':''}${t.vel?'<span>'+t.vel.toFixed(0)+'km/h</span>':''}${ct?'<span>R$'+ct.c.toFixed(2)+'</span>':''}${t.posto?'<span>'+t.posto+'</span>':''}</div>
     ${t.socPosRecarga!=null?'<div style="font-size:10px;color:var(--green-light);font-family:var(--mono);margin-top:4px">⚡ Recarregado até '+t.socPosRecarga+'% antes do próximo trecho</div>':''}
     ${condStr?'<div style="font-size:10px;color:var(--text3);font-family:var(--mono);opacity:0.75;margin-top:4px">'+condStr+'</div>':''}</div>`;
-  }).join('');
+  }).join('') + ecoLinhaHtml({km:viagemAtiva.trechos.reduce((s,x)=>s+x.km,0), trechos:viagemAtiva.trechos});
 }
 
 function encerrarViagem() {
   if(!viagemAtiva||!viagemAtiva.trechos.length) { if(confirm('Nenhum trecho. Cancelar viagem?')){viagemAtiva=null;vaPerfil='auto';resetVaUI();}return; }
   const t=viagemAtiva.trechos;
   const tk=t.reduce((s,x)=>s+x.km,0), tw=t.reduce((s,x)=>s+(x.socI-x.socF)*vehicle.batt*vehicle.util/100,0);
-  const confMsg='Encerrar viagem com '+tk.toFixed(1)+' km em '+t.length+' trecho'+(t.length>1?'s':'')+'?\n\n'+
+  const confMsg='Encerrar viagem com '+tk.toFixed(1)+' km em '+t.length+' trecho'+(t.length>1?'s':'')+'?\n('+ecoTextoCurto({km:tk,trechos:t})+')\n\n'+
     'Se você ainda não registrou a chegada ao destino final, toque em Cancelar e registre o último trecho antes de encerrar.';
   if(!confirm(confMsg)) return;
   const vls=t.filter(x=>x.vel&&x.hora);
@@ -2835,7 +3079,7 @@ function encerrarViagem() {
     posto:postos,mun:'',oper:'',obs:((viagemAtiva.origem||viagemAtiva.destino)?((viagemAtiva.origem||'')+' → '+(viagemAtiva.destino||'')).trim()+' ':'')+'('+t.length+' trecho'+(t.length>1?'s':'')+', '+perfilFinal+fonte+')',trechos:t});
   localStorage.setItem(SK.trips, JSON.stringify(trips));
   computeCalib(); viagemAtiva=null; vaPerfil='auto'; resetVaUI(); updateCalc();
-  showToast('✓ Viagem encerrada e salva! Perfil: '+perfilFinal+' '+fonte,'ok',5);
+  showToast('✓ Viagem encerrada e salva! Perfil: '+perfilFinal+' '+fonte+' · '+ecoTextoCurto({km:tk,trechos:t}),'ok',7);
   setStatus(trips.length+(trips.length===1?' viagem registrada':' viagens registradas'));
 }
 
