@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="50">
+<meta name="version" content="51">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1739,8 +1739,35 @@ function gpxDist(p, q) {
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(p.lat)) * Math.cos(rad(q.lat)) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-// Divide em viagens separadas quando há intervalo de mais de 30 min sem pontos
+// "No carro": velocidade gravada; em ±60 s, 90% dos pontos abaixo de 3 m/s (~11 km/h) = a pé ou parado.
+// O celular sai do carro com o motorista: a caminhada não conta como distância e vira tempo parado.
+const GPX_JAN_CARRO = 60, GPX_VEL_CARRO = 3.0;
+function gpxUsaSpd(pts) { return pts.filter(p => p.spd != null).length >= pts.length * 0.8; }
+function gpxCarro(pts) {
+  const n = pts.length, car = new Array(n).fill(false);
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    while (pts[a].t < pts[i].t - GPX_JAN_CARRO * 1000) a++;
+    while (b < n - 1 && pts[b + 1].t <= pts[i].t + GPX_JAN_CARRO * 1000) b++;
+    const w = []; for (let k = a; k <= b; k++) w.push(pts[k].spd ?? 0);
+    w.sort((x, y) => x - y);
+    car[i] = w[Math.floor(0.9 * (w.length - 1))] >= GPX_VEL_CARRO;
+  }
+  return car;
+}
+// Divide em viagens quando o carro fica mais de 30 min sem andar (sem registro, parado ou o motorista a pé)
 function gpxDividir(pts) {
+  if (gpxUsaSpd(pts)) {
+    const car = gpxCarro(pts), idx = [];
+    for (let i = 0; i < pts.length; i++) if (car[i]) idx.push(i);
+    if (idx.length >= 2) {
+      const partes = []; let ini = idx[0];
+      for (let k = 1; k < idx.length; k++)
+        if ((pts[idx[k]].t - pts[idx[k - 1]].t) / 1000 > GPX_GAP_VIAGEM) { partes.push(pts.slice(ini, idx[k - 1] + 1)); ini = idx[k]; }
+      partes.push(pts.slice(ini, idx[idx.length - 1] + 1));
+      return partes.filter(p => p.length >= 2);
+    }
+  }
   const partes = [[pts[0]]];
   for (let i = 1; i < pts.length; i++) {
     if ((pts[i].t - pts[i - 1].t) / 1000 > GPX_GAP_VIAGEM) partes.push([]);
@@ -1750,30 +1777,39 @@ function gpxDividir(pts) {
 }
 function gpxResumo(pts) {
   if (!pts || pts.length < 2) return null;
-  const nSpd = pts.filter(p => p.spd != null).length, usaSpd = nSpd >= pts.length * 0.8;
-  let d = 0, parado = 0;
+  const usaSpd = gpxUsaSpd(pts);
+  let d = 0, parado = 0, aPe = 0, parTraf = 0, semSinal = 0, semSinalSV = 0, longoSV = 0;
   if (usaSpd) {
+    const car = gpxCarro(pts);
+    let run = 0;   // trecho contínuo "fora do carro": até 3 min é parada de trânsito; mais que isso, a pé ou estacionado
+    const fecha = () => { if (run > 0) { if (run < 180) parTraf += run; else aPe += run; run = 0; } };
     for (let i = 1; i < pts.length; i++) {
       const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
-      if (dt > GPX_GAP_PARADA) { parado += dt; d += gpxDist(pts[i - 1], pts[i]); continue; }   // sem sinal por muito tempo: parado
+      const fora = !car[i] && !car[i - 1];
+      if (dt > GPX_GAP_PARADA) { fecha(); parado += dt; semSinal += dt; if (!fora) d += gpxDist(pts[i - 1], pts[i]); continue; }   // sem sinal por muito tempo: parado
+      if (fora) { parado += dt; run += dt; continue; }                                         // fora do carro (a pé) ou parado
+      fecha();
       if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); continue; }                  // túnel/perda curta: linha reta, em movimento
       const a = pts[i].spd ?? pts[i - 1].spd, b = pts[i - 1].spd ?? pts[i].spd, v = (a + b) / 2;
-      d += v * dt; if (v < 1.0) parado += dt;                                                   // parado: < 3,6 km/h
+      d += v * dt; if (v < 1.0) { parado += dt; parTraf += dt; }                                   // parado: < 3,6 km/h
     }
+    fecha();
   } else {
     // Sem velocidade gravada: posições suavizadas, âncora de 10 m; paradas pelo deslocamento em ±15 s
     const sp = pts.map((p, i) => { const a = pts.slice(Math.max(0, i - 2), i + 3);
       return { lat: a.reduce((x, q) => x + q.lat, 0) / a.length, lon: a.reduce((x, q) => x + q.lon, 0) / a.length }; });
-    let anc = sp[0], lo = 0, hi = 0;
+    let anc = sp[0], lo = 0, hi = 0, runSV = 0;
     for (let i = 1; i < pts.length; i++) {
       const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
-      if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); anc = sp[i]; if (dt > GPX_GAP_PARADA) parado += dt; continue; }
+      if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); anc = sp[i]; if (dt > GPX_GAP_PARADA) { parado += dt; semSinalSV += dt; } continue; }
       const s2 = gpxDist(anc, sp[i]); if (s2 >= 10) { d += s2; anc = sp[i]; }
       while (pts[lo].t < pts[i].t - 15000) lo++;
       while (hi < pts.length - 1 && pts[hi + 1].t <= pts[i].t + 15000) hi++;
       const span = (pts[hi].t - pts[lo].t) / 1000;
-      if (span > 0 && gpxDist(sp[lo], sp[hi]) / span < 1.0) parado += dt;
+      if (span > 0 && gpxDist(sp[lo], sp[hi]) / span < 1.0) { parado += dt; runSV += dt; }
+      else { if (runSV >= 180) longoSV += runSV; runSV = 0; }
     }
+    if (runSV >= 180) longoSV += runSV;
   }
   const totalS = (pts[pts.length - 1].t - pts[0].t) / 1000;
   // Altimetria: média por distância (±300 m) + histerese de 5 m
@@ -1800,12 +1836,16 @@ function gpxResumo(pts) {
     topo = netKm >= 8 ? 1 : netKm <= -8 ? -1 : varKm >= 15 ? 0.5 : 0;
   }
   const perfil = vMed < 35 ? 'urbano' : vMed > 65 ? 'estrada' : 'misto';
-  const fracPar = totalS > 0 ? parado / totalS : 0;
+  if (usaSpd) { /* parTraf já separado */ } else parTraf = Math.max(0, parado - semSinalSV - longoSV);
+  const baseTraf = totalS - (parado - parTraf);
+  const fracPar = baseTraf > 0 ? parTraf / baseTraf : 0;
   const traf = fracPar < 0.05 ? 0 : fracPar < 0.15 ? 12 : fracPar < 0.30 ? 25 : 40;
   return { n: pts.length, usaSpd, km, inicio: new Date(pts[0].t), fim: new Date(pts[pts.length - 1].t),
-           totalMin: Math.round(totalS / 60), paradoMin: Math.round(parado / 60), paradoMinExato: parado / 60, vMed,
+           totalMin: Math.round(totalS / 60), aPeMin: Math.round(aPe / 60), paradoMin: Math.round(parado / 60), paradoMinExato: parado / 60, vMed,
            ganho: ganho == null ? null : Math.round(ganho), perda: perda == null ? null : Math.round(perda),
-           net: net == null ? null : Math.round(net), topo, perfil, traf };
+           net: net == null ? null : Math.round(net), topo, perfil, traf,
+           ele0: ce.length ? Math.round(ce.slice(0, 30).reduce((x, p) => x + p.ele, 0) / Math.min(30, ce.length)) : null,
+           ele1: ce.length ? Math.round(ce.slice(-30).reduce((x, p) => x + p.ele, 0) / Math.min(30, ce.length)) : null };
 }
 
 // ─── IMPORTAR TRAJETO: interface no Registrar ────────────────────────────────
@@ -1834,13 +1874,13 @@ function gpxProcessar(nome, texto) {
   if (pts.length < 2) { showToast('⚠ O arquivo não tem pontos de trajeto com horário (trkpt).', 'err', 6); return; }
   const partes = gpxDividir(pts);
   if (!partes.length) { showToast('⚠ O arquivo não tem pontos suficientes.', 'err', 6); return; }
-  gpxEstado = { nome, partes, escolha: partes.length > 1 ? 'primeira' : 'tudo', aplicado: false };
+  gpxEstado = { nome, partes, escolha: partes.length > 1 ? 0 : 'tudo', aplicado: false };
   gpxCalcular();
 }
 function gpxEscolher(e) { if (!gpxEstado) return; gpxEstado.escolha = e; gpxCalcular(); }
 function gpxCalcular() {
   const g = gpxEstado;
-  const pts = g.escolha === 'primeira' ? g.partes[0] : g.partes.flat();
+  const pts = g.escolha === 'tudo' ? g.partes.flat() : g.partes[g.escolha];
   g.resumo = gpxResumo(pts);
   gpxRender();
 }
@@ -1857,8 +1897,9 @@ function gpxRender() {
   }
   const meiaNoite = gpxDataLocal(r.inicio) !== gpxDataLocal(r.fim);
   const avisos = [];
-  if (g.partes.length > 1) avisos.push(`O arquivo parece ter <strong>${g.partes.length} viagens</strong> (intervalo de mais de 30 min sem registro).
-    <span class="gpx-esc"><a class="${g.escolha === 'primeira' ? 'on' : ''}" onclick="gpxEscolher('primeira')">só a primeira</a> · <a class="${g.escolha === 'tudo' ? 'on' : ''}" onclick="gpxEscolher('tudo')">tudo junto</a></span>`);
+  if (g.partes.length > 1) avisos.push(`O arquivo parece ter <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Escolha qual registrar:
+    <span class="gpx-esc">${g.partes.map((p, i) => `<a class="${g.escolha === i ? 'on' : ''}" onclick="gpxEscolher(${i})">${gpxHora(new Date(p[0].t))}–${gpxHora(new Date(p[p.length - 1].t))}</a>`).join(' · ')} · <a class="${g.escolha === 'tudo' ? 'on' : ''}" onclick="gpxEscolher('tudo')">tudo junto</a></span>`);
+  if (r.aPeMin >= 1) avisos.push(`${r.aPeMin} min parado por mais de 3 min ou a pé com o celular, fora do carro: contados como parada, sem somar distância e sem pesar no tráfego.`);
   if (!r.usaSpd) avisos.push('O arquivo não traz a velocidade de cada ponto; a distância foi calculada pelas posições e pode ficar até ~5% maior.');
   if (r.ganho == null) avisos.push('O arquivo não traz altitude; a topografia não será alterada.');
   if (meiaNoite) avisos.push('A viagem passa da meia-noite: a data usada é a da partida.');
@@ -1871,7 +1912,8 @@ function gpxRender() {
   box.innerHTML = `<div class="gpx-card">
     <div class="gpx-tit">Trajeto importado <span>${escHtml(g.nome)}</span></div>
     <div class="gpx-lin">${ecoDataBR(gpxDataLocal(r.inicio))} · partida ${gpxHora(r.inicio)} → chegada ${gpxHora(r.fim)} · <strong>${gpxNum(r.km, 1)} km</strong></div>
-    <div class="gpx-lin">Parado: ${r.paradoMin} min · média em movimento: <strong>${gpxNum(r.vMed, 1)} km/h</strong>${r.ganho != null ? ' · desnível +' + r.ganho + ' m / −' + r.perda + ' m' : ''}</div>
+    <div class="gpx-lin">Parado: ${r.paradoMin} min · média em movimento: <strong>${gpxNum(r.vMed, 1)} km/h</strong></div>
+    ${r.ele0 != null ? `<div class="gpx-lin">Altitude: ${r.ele0} → ${r.ele1} m · subiu ${r.ganho} m, desceu ${r.perda} m</div>` : ''}
     <div class="gpx-lin">Sugestões: ${sug.join(' · ')}</div>
     ${avisos.map(a => `<div class="gpx-aviso">${a}</div>`).join('')}
     <div class="gpx-bts"><button class="btn btn-green" onclick="gpxAplicar()">Aplicar ao formulário</button><button class="btn" onclick="gpxCancelar()">Cancelar</button></div>
