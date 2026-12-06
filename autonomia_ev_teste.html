@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="51">
+<meta name="version" content="52">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1874,13 +1874,20 @@ function gpxProcessar(nome, texto) {
   if (pts.length < 2) { showToast('⚠ O arquivo não tem pontos de trajeto com horário (trkpt).', 'err', 6); return; }
   const partes = gpxDividir(pts);
   if (!partes.length) { showToast('⚠ O arquivo não tem pontos suficientes.', 'err', 6); return; }
-  gpxEstado = { nome, partes, escolha: partes.length > 1 ? 0 : 'tudo', aplicado: false };
+  gpxEstado = { nome, pts, partes, ini: 0, fim: partes.length > 1 ? 0 : partes.length - 1, ancora: null, aplicado: false };
   gpxCalcular();
 }
-function gpxEscolher(e) { if (!gpxEstado) return; gpxEstado.escolha = e; gpxCalcular(); }
+// Toque numa viagem para escolhê-la; para juntar viagens seguidas, toque na primeira e depois na última
+function gpxEscolher(i) {
+  const g = gpxEstado; if (!g) return;
+  if (g.ancora != null && i !== g.ancora) { g.ini = Math.min(g.ancora, i); g.fim = Math.max(g.ancora, i); g.ancora = null; }
+  else { g.ini = i; g.fim = i; g.ancora = i; }
+  gpxCalcular();
+}
 function gpxCalcular() {
   const g = gpxEstado;
-  const pts = g.escolha === 'tudo' ? g.partes.flat() : g.partes[g.escolha];
+  const t0 = g.partes[g.ini][0].t, t1 = g.partes[g.fim][g.partes[g.fim].length - 1].t;
+  const pts = g.ini === g.fim ? g.partes[g.ini] : g.pts.filter(p => p.t >= t0 && p.t <= t1);
   g.resumo = gpxResumo(pts);
   gpxRender();
 }
@@ -1897,8 +1904,8 @@ function gpxRender() {
   }
   const meiaNoite = gpxDataLocal(r.inicio) !== gpxDataLocal(r.fim);
   const avisos = [];
-  if (g.partes.length > 1) avisos.push(`O arquivo parece ter <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Escolha qual registrar:
-    <span class="gpx-esc">${g.partes.map((p, i) => `<a class="${g.escolha === i ? 'on' : ''}" onclick="gpxEscolher(${i})">${gpxHora(new Date(p[0].t))}–${gpxHora(new Date(p[p.length - 1].t))}</a>`).join(' · ')} · <a class="${g.escolha === 'tudo' ? 'on' : ''}" onclick="gpxEscolher('tudo')">tudo junto</a></span>`);
+  if (g.partes.length > 1) avisos.push(`O arquivo tem <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Toque numa para escolher; para juntar viagens seguidas numa só, toque na primeira e depois na última:
+    <span class="gpx-esc">${g.partes.map((p, i) => `<a class="${i >= g.ini && i <= g.fim ? 'on' : ''}" onclick="gpxEscolher(${i})">${gpxHora(new Date(p[0].t))}–${gpxHora(new Date(p[p.length - 1].t))}</a>`).join(' · ')}</span>`);
   if (r.aPeMin >= 1) avisos.push(`${r.aPeMin} min parado por mais de 3 min ou a pé com o celular, fora do carro: contados como parada, sem somar distância e sem pesar no tráfego.`);
   if (!r.usaSpd) avisos.push('O arquivo não traz a velocidade de cada ponto; a distância foi calculada pelas posições e pode ficar até ~5% maior.');
   if (r.ganho == null) avisos.push('O arquivo não traz altitude; a topografia não será alterada.');
