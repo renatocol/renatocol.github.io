@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="52">
+<meta name="version" content="53">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -715,6 +715,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <button class="seg-btn" onclick="setLogTopo(-1,this)">Descida</button>
       <button class="seg-btn" onclick="setLogTopo(0.5,this)">Misto</button>
     </div>
+    <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
+      <div style="display:flex;gap:6px"><input type="number" id="f-desn" step="1" placeholder="ex: −110" oninput="previewLog()" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('f-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
+      <p class="fhint">O GPX preenche sozinho. Altitude de chegada menos a de partida (negativo se desceu; ± troca o sinal). Com ele, o app calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p></div>
     <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:5px 0 0;line-height:1.6">Na aba <strong style="color:var(--text2)">Viagem ativa</strong>, estas condições são ajustadas individualmente para cada trecho.</p>
     <p class="sdiv">Custo</p>
     <div class="g3">
@@ -859,6 +862,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
             <button class="seg-btn" onclick="setVaTopo(-1,this)">Descida</button>
             <button class="seg-btn" onclick="setVaTopo(0.5,this)">Misto</button>
           </div>
+          <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
+      <div style="display:flex;gap:6px"><input type="number" id="va-desn" step="1" placeholder="ex: −110" oninput="" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('va-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
+      <p class="fhint">Altitude de chegada menos a de partida (negativo se desceu; ± troca o sinal). Com ele, o app calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p></div>
           <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:8px 0 0;line-height:1.6">Estas condições valem apenas para este trecho — ajuste novamente a cada parada se mudarem.</p>
         </div>
       </div>
@@ -1260,6 +1266,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <button class="seg-btn" onclick="setPlTopo(-1,this)">Descida</button>
         <button class="seg-btn" onclick="setPlTopo(0.5,this)">Misto</button>
       </div>
+      <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
+      <div style="display:flex;gap:6px"><input type="number" id="pl-desn" step="1" placeholder="ex: −110" oninput="calcPlan()" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('pl-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
+      <p class="fhint">Altitude do destino menos a da origem (negativo se desceu; ± troca o sinal). Com ele, o app calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p></div>
     </div>
     <div style="margin-bottom:10px">
       <div class="seg-label">Margem de segurança ao chegar</div>
@@ -1293,7 +1302,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">
         Paradas distribuídas uniformemente ao longo do trajeto. O tempo de recarga considera a potência máxima AC/DC do veículo (aba Veículo) e a do carregador informado — usando sempre a menor entre as duas.<br><br>
         Este app calcula <strong style="color:var(--text2)">quanto</strong> carregar em cada parada. Use o <span style="color:var(--green-light)">Carregados.com.br</span> para saber <strong style="color:var(--text2)">onde</strong> estão os eletropostos no trajeto.<br><br>
-        <strong style="color:var(--text2)">Ocupantes:</strong> cada passageiro adicional (75 kg) aumenta o consumo proporcionalmente pela massa total do veículo. <strong style="color:var(--text2)">Topografia:</strong> Subida estima +300m de altitude (+6% de energia); Descida estima −300m com regeneração a 65% (−4%); Misto aplica correção neutra (+1%).
+        <strong style="color:var(--text2)">Ocupantes:</strong> cada passageiro adicional (75 kg) aumenta o consumo proporcionalmente pela massa total do veículo. <strong style="color:var(--text2)">Topografia:</strong> sem o desnível, Subida aplica +6% de energia, Descida −4% e Misto +1%. <strong style="color:var(--text2)">Desnível (m):</strong> quando informado, o app soma a energia para elevar o carro (com eficiência de 85%) ou desconta a recuperada na descida (regeneração de 70%), distribuída ao longo do trajeto.
       </div>
     </div>
   </div>
@@ -1877,7 +1886,7 @@ function gpxProcessar(nome, texto) {
   gpxEstado = { nome, pts, partes, ini: 0, fim: partes.length > 1 ? 0 : partes.length - 1, ancora: null, aplicado: false };
   gpxCalcular();
 }
-// Toque numa viagem para escolhê-la; para juntar viagens seguidas, toque na primeira e depois na última
+// Toque em uma viagem para escolhê-la; para juntar viagens seguidas, toque na primeira e depois na última
 function gpxEscolher(i) {
   const g = gpxEstado; if (!g) return;
   if (g.ancora != null && i !== g.ancora) { g.ini = Math.min(g.ancora, i); g.fim = Math.max(g.ancora, i); g.ancora = null; }
@@ -1904,7 +1913,7 @@ function gpxRender() {
   }
   const meiaNoite = gpxDataLocal(r.inicio) !== gpxDataLocal(r.fim);
   const avisos = [];
-  if (g.partes.length > 1) avisos.push(`O arquivo tem <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Toque numa para escolher; para juntar viagens seguidas numa só, toque na primeira e depois na última:
+  if (g.partes.length > 1) avisos.push(`O arquivo tem <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Toque em uma para escolher; para juntar viagens seguidas em uma só, toque na primeira e depois na última:
     <span class="gpx-esc">${g.partes.map((p, i) => `<a class="${i >= g.ini && i <= g.fim ? 'on' : ''}" onclick="gpxEscolher(${i})">${gpxHora(new Date(p[0].t))}–${gpxHora(new Date(p[p.length - 1].t))}</a>`).join(' · ')}</span>`);
   if (r.aPeMin >= 1) avisos.push(`${r.aPeMin} min parado por mais de 3 min ou a pé com o celular, fora do carro: contados como parada, sem somar distância e sem pesar no tráfego.`);
   if (!r.usaSpd) avisos.push('O arquivo não traz a velocidade de cada ponto; a distância foi calculada pelas posições e pode ficar até ~5% maior.');
@@ -1944,9 +1953,11 @@ function gpxAplicar() {
   document.getElementById('f-km').value = (Math.round(r.km * 10) / 10).toFixed(1);
   document.getElementById('f-perfil').value = r.perfil;
   if (r.topo != null) gpxClicarSeg('log-ctrl-topo', [0, 1, -1, 0.5].indexOf(r.topo));
+  document.getElementById('f-desn').value = r.net != null ? r.net : '';
   gpxClicarSeg('log-ctrl-traf', [0, 12, 25, 40].indexOf(r.traf));
   g.aplicado = true;
   calcLogVel();
+  previewLog();
   gpxRender();
   showToast('✓ Trajeto aplicado. Confira os campos e complete o SoC.', 'ok', 4);
 }
@@ -2064,6 +2075,33 @@ function tripKwh(t) {
   return (t.kwhReal!=null && !isNaN(t.kwhReal)) ? t.kwhReal : (t.socI - t.socF) * vehicle.batt * vehicle.util / 100;
 }
 
+// ─── DESNÍVEL ─────────────────────────────────────────────────────────────────
+// Energia para elevar o carro: m·g·Δh ÷ eficiência; na descida, parte volta pela regeneração.
+// Usa só o desnível líquido (chegada − partida): em sobe-e-desce, subidas e descidas quase se anulam.
+const DESN_ETA = 0.85, DESN_REGEN = 0.70;
+function energiaDesnivel(desn, nOcup) {
+  if (desn == null || isNaN(desn) || desn === 0) return 0;
+  const m = (vehicle.massa || VEH_DEFAULT.massa) + (nOcup || 1) * PESO_OCUP;
+  const e = m * 9.81 * Math.abs(desn) / 3.6e6;   // kWh
+  return desn > 0 ? e / DESN_ETA : -e * DESN_REGEN;
+}
+function energiaDesnivelViagem(t) {
+  if (t.trechos && t.trechos.length && t.trechos.every(x => x.desn != null))
+    return t.trechos.reduce((s, x) => s + energiaDesnivel(x.desn, x.ocup), 0);
+  return energiaDesnivel(t.desn, t.ocup);
+}
+// Energia que a viagem gastaria no plano (null se o desconto ficar implausível)
+function tripKwhPlano(t) {
+  const k = tripKwh(t), p = k - energiaDesnivelViagem(t);
+  return p >= 0.25 * k ? p : null;
+}
+function desnSinal(id) {
+  const el = document.getElementById(id); const v = parseFloat(el.value);
+  if (isNaN(v)) { el.value = '-'; el.focus(); return; }
+  el.value = -v; el.dispatchEvent(new Event('input'));
+}
+function lerDesn(id) { const v = parseFloat(document.getElementById(id).value); return isNaN(v) ? null : Math.round(v); }
+
 function consumoBase(vel, nOcup, topo) {
   nOcup = nOcup || 1; topo = topo || 0;
   const {a, b, c} = getCoeffs();
@@ -2092,12 +2130,15 @@ function calcC(v, t, ac, tr, cal, nOcup, topo) {
 function computeCalib() {
   if(trips.length < 2) { calibration.active = false; return; }
   let s = 0;
+  let n = 0;
   trips.forEach(t => {
-    const real = tripKwh(t) / t.km;
+    const kp = tripKwhPlano(t); if (kp == null) return;   // viagens com desnível: compara só a parte "no plano"
+    const real = kp / t.km;
     const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false);
-    s += real / pred;
+    s += real / pred; n++;
   });
-  calibration.scale = +(s / trips.length).toFixed(4);
+  if(!n) { calibration.active = false; return; }
+  calibration.scale = +(s / n).toFixed(4);
   calibration.active = true;
 }
 
@@ -2802,7 +2843,16 @@ function previewLog() {
     box.innerHTML='<p style="font-size:11px;color:var(--text3);font-family:var(--mono)">Preencha SoC inicial, final e distância para ver o resultado. Os demais campos são opcionais.</p>'; return;
   }
   const kwh=(si-sf)*BATT*UTIL/100, ef=km/kwh, rangeEst=Math.round(BATT*UTIL*ef);
-  const autTotal = !isNaN(aut)&&aut>0 ? Math.round(km+aut) : null;
+  const autTotal = !isNaN(aut)&&aut>0&&sf>0 ? Math.round(aut/sf*100) : null;   // autonomia do painel convertida para 100%
+  const desn = lerDesn('f-desn');
+  let desnHtml = '';
+  if(desn) {
+    const kg = energiaDesnivel(desn, logOcupVal), kp = kwh - kg;
+    desnHtml = `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:6px;padding:6px 8px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border)">
+      Desnível de ${desn>0?'+':'−'}${Math.abs(desn)} m: ${kg>0?'≈ '+kg.toFixed(2)+' kWh gastos para subir':'≈ '+(-kg).toFixed(2)+' kWh recuperados na descida'}.
+      ${kp >= 0.25*kwh ? `No plano, este trajeto seria ≈ <strong style="color:var(--text2)">${(kp/km*100).toFixed(1)} kWh/100km</strong> (${(km/kp).toFixed(2)} km/kWh) — é o valor usado para calibrar o modelo.` : 'O desconto ficou maior que o plausível para este trajeto; a viagem não entra na calibração. Confira o desnível e o SoC.'}
+    </div>`;
+  }
   const ci = custoTrecho(kwh, document.getElementById('f-tipo').value, isNaN(tar)?null:tar, isNaN(tot)?null:tot);
   const costKm = ci ? +(ci.c/km).toFixed(3) : null;
 
@@ -2821,11 +2871,12 @@ function previewLog() {
     <div class="metric"><p class="metric-label">kWh consumidos</p><p class="metric-value">${kwh.toFixed(2)}<span class="metric-unit"> kWh</span></p></div>
     <div class="metric"><p class="metric-label">Eficiência</p><p class="metric-value">${ef.toFixed(2)}<span class="metric-unit"> km/kWh</span></p></div>
     <div class="metric"><p class="metric-label">Autonomia extrap.</p><p class="metric-value">${rangeEst}<span class="metric-unit"> km</span></p></div>
-    ${autTotal?`<div class="metric"><p class="metric-label">Aut. total indicada</p><p class="metric-value">${autTotal}<span class="metric-unit"> km</span></p></div>`:''}
+    ${autTotal?`<div class="metric"><p class="metric-label">Aut. painel p/ 100%</p><p class="metric-value">${autTotal}<span class="metric-unit"> km</span></p></div>`:''}
     ${costKm?`<div class="metric"><p class="metric-label">Custo/km</p><p class="metric-value">R$${costKm}</p></div>`:''}
   </div>
-  ${autTotal?`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Painel: ${autTotal} km vs. calculado: ${rangeEst} km (dif. ${Math.abs(autTotal-rangeEst)} km)</div>`:''}
+  ${autTotal?`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Painel (p/ 100%): ${autTotal} km vs. calculado: ${rangeEst} km (dif. ${Math.abs(autTotal-rangeEst)} km)</div>`:''}
   ${painelCompareHtml}
+  ${desnHtml}
   ${ecoLinhaHtml({km, socI:si, socF:sf, tipo:document.getElementById('f-tipo').value, tarifa:isNaN(tar)?null:tar, total:isNaN(tot)?null:tot})}`;
 }
 
@@ -2853,7 +2904,7 @@ function addTrip() {
     vel:parseFloat(document.getElementById('f-vel').value)||velFallback(document.getElementById('f-perfil').value),
     velCalc:!!(document.getElementById('f-thora').value&&document.getElementById('f-tcheg').value),
     temp:parseFloat(document.getElementById('f-temp').value)||25,
-    ac:logAcVal, traf:logTrafVal, ocup:logOcupVal, topo:logTopoVal,
+    ac:logAcVal, traf:logTrafVal, ocup:logOcupVal, topo:logTopoVal, desn:lerDesn('f-desn'),
     efPainel:parseFloat(document.getElementById('f-ef-painel').value)||null,
     tipo:document.getElementById('f-tipo').value,
     tarifa:parseFloat(document.getElementById('f-tarifa').value)||null,
@@ -2864,7 +2915,7 @@ function addTrip() {
   });
   localStorage.setItem(SK.trips, JSON.stringify(trips));
   computeCalib();
-  ['f-orig','f-dest','f-sf','f-km','f-aut','f-ef-painel','f-thora','f-tcheg','f-temp','f-tarifa','f-total','f-posto','f-mun','f-oper','f-obs'].forEach(id=>document.getElementById(id).value='');
+  ['f-orig','f-dest','f-sf','f-km','f-aut','f-desn','f-ef-painel','f-thora','f-tcheg','f-temp','f-tarifa','f-total','f-posto','f-mun','f-oper','f-obs'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('f-paradas').value='';
   document.getElementById('f-vel').value=0;
   document.getElementById('f-vel-calc').textContent='Informe km + horários para calcular velocidade média.';
@@ -3019,11 +3070,11 @@ function addTrecho() {
     total:parseFloat(document.getElementById('va-total-pago').value)||null,
     posto:document.getElementById('va-posto').value.trim(), oper:document.getElementById('va-oper').value.trim(),
     hora, modo:modoTrecho,
-    temp:tempTrecho, ac:vaAcVal, traf:vaTrafVal, ocup:vaOcupVal, topo:vaTopoVal
+    temp:tempTrecho, ac:vaAcVal, traf:vaTrafVal, ocup:vaOcupVal, topo:vaTopoVal, desn:lerDesn('va-desn')
   });
   viagemAtiva.socAtual = (socPosRecarga!=null) ? socPosRecarga : sn;
   if(hora) viagemAtiva.horaUltimaPartida=hora;
-  ['va-soc-now','va-km','va-aut-panel','va-ef-painel','va-hora-trecho','va-dest-restante','va-tarifa','va-total-pago','va-posto','va-oper','va-temp-trecho','va-soc-pos-recarga'].forEach(id=>document.getElementById(id).value='');
+  ['va-soc-now','va-km','va-aut-panel','va-ef-painel','va-hora-trecho','va-dest-restante','va-tarifa','va-total-pago','va-posto','va-oper','va-temp-trecho','va-soc-pos-recarga','va-desn'].forEach(id=>document.getElementById(id).value='');
   document.getElementById('va-km-feedback').innerHTML='Aguardando número de km do odômetro...';
   document.getElementById('va-modo-trecho').value='padrao';
   // Reset condições do trecho para o padrão — cada trecho começa "limpo"
@@ -3073,6 +3124,7 @@ function renderTrechos() {
     const condParts=[];
     if(t.ocup&&t.ocup>1) condParts.push(t.ocup+' ocup.');
     if(t.topo&&t.topo!==0) condParts.push(topoLabel[t.topo]||'');
+    if(t.desn) condParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
     if(t.temp!=null) condParts.push(t.temp+'°C');
     const condStr=condParts.join(' · ');
     return`<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${t.n}</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${t.socI}%→${t.socF}%</span></div>
@@ -3124,7 +3176,7 @@ function encerrarViagem() {
   trips.push({id:Date.now(),data:new Date().toISOString().slice(0,10),perfil:perfilFinal,modo:modoFinal,
     orig:viagemAtiva.origem||'',dest:viagemAtiva.destino||'',
     socI:viagemAtiva.socInicio,socF:viagemAtiva.socAtual,km:tk,kwhReal:tw,autR:null,vel:velFinal,velCalc:velCalcFinal,
-    temp:tempFinal,ac:acFinal,traf:trafFinal,ocup:ocupFinal,topo:topoFinal,tipo:t[t.length-1].tipo||'ac-rapido',tarifa:hc?tc/tw:null,total:hc?tc:null,
+    temp:tempFinal,ac:acFinal,traf:trafFinal,ocup:ocupFinal,topo:topoFinal,desn:t.every(x=>x.desn!=null)?t.reduce((s,x)=>s+x.desn,0):null,tipo:t[t.length-1].tipo||'ac-rapido',tarifa:hc?tc/tw:null,total:hc?tc:null,
     posto:postos,mun:'',oper:'',obs:((viagemAtiva.origem||viagemAtiva.destino)?((viagemAtiva.origem||'')+' → '+(viagemAtiva.destino||'')).trim()+' ':'')+'('+t.length+' trecho'+(t.length>1?'s':'')+', '+perfilFinal+fonte+')',trechos:t});
   localStorage.setItem(SK.trips, JSON.stringify(trips));
   computeCalib(); viagemAtiva=null; vaPerfil='auto'; resetVaUI(); updateCalc();
@@ -3199,6 +3251,7 @@ function renderStats() {
     const ctxParts=[];
     if(t.ocup&&t.ocup>1) ctxParts.push(t.ocup+' ocup.');
     if(t.topo&&t.topo!==0) ctxParts.push(topoLabel[t.topo]||'');
+    if(t.desn) ctxParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
     const ctxStr=ctxParts.join(' · ');
     return`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
@@ -3448,7 +3501,7 @@ function calcPlan() {
   const perfTrips=trips.filter(t=>t.perfil===perf);
   let efBase;
   if(perfTrips.length>=2){
-    const tk=perfTrips.reduce((s,t)=>s+t.km,0),tw=perfTrips.reduce((s,t)=>s+tripKwh(t),0);
+    const tk=perfTrips.reduce((s,t)=>s+t.km,0),tw=perfTrips.reduce((s,t)=>s+(tripKwhPlano(t)??tripKwh(t)),0);
     efBase=tk/tw;
   } else {
     const vRef=perf==='estrada'?95:perf==='misto'?60:35;
@@ -3459,10 +3512,15 @@ function calcPlan() {
   const massaBase = vehicle.massa || VEH_DEFAULT.massa;
   const fatorOcup = massaBase / (massaBase + (plOcup-1)*PESO_OCUP); // mais massa → menos ef.
   const topoF     = plTopo===1?1.06:plTopo===-1?0.96:plTopo===0.5?1.01:1.00;
-  const ef        = efBase * fatorOcup / topoF;
+  const plDesn    = lerDesn('pl-desn');
+  let ef;
+  if(plDesn) {   // energia do desnível somada ao trajeto e diluída na eficiência média
+    const kwhPlano = km / (efBase * fatorOcup);
+    ef = km / Math.max(0.25 * kwhPlano, kwhPlano + energiaDesnivel(plDesn, plOcup));
+  } else ef = efBase * fatorOcup / topoF;
   const topoLabel = {0:'plano',1:'subida','-1':'descida',0.5:'misto'}[plTopo]||'plano';
   const ocupAdj   = plOcup>1?' · '+plOcup+' ocup.':'';
-  const topoAdj   = plTopo!==0?' · '+topoLabel:'';
+  const topoAdj   = plDesn?' · desnível '+(plDesn>0?'+':'−')+Math.abs(plDesn)+' m':(plTopo!==0?' · '+topoLabel:'');
   const efSource  = (perfTrips.length>=2?'média real ('+perfTrips.length+' viagens)':'modelo calibrado')+ocupAdj+topoAdj;
 
   const kwhMargUtil=plMargem/100*BATT*UTIL;  // margem sobre energia utilizável
