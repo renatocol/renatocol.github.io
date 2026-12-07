@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="57">
+<meta name="version" content="58">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3428,7 +3428,11 @@ function eletCorredorEntre(o, d, km, semOrigemKm) {
     if (t < -0.03 || t > 1.03) continue;
     if (semOrigemKm && Math.hypot(px, py) < semOrigemKm) continue;   // postos da cidade de origem: fora da lista
     const off = Math.abs(px * dy - py * dx) / L;
-    if (off <= faixa) lista.push({ p, km: Math.max(0, Math.round(t * L * fator)), off });
+    // a estrada sai da origem e chega ao destino: perto das pontas a faixa estreita (até 12 km),
+    // alargando até a largura total a 25% do caminho — evita postos "atrás" ou ao lado da origem
+    const ponta = Math.min(Math.max(t, 0), Math.max(1 - t, 0));
+    const lim = Math.max(12, faixa * Math.min(1, ponta / 0.25));
+    if (off <= lim) lista.push({ p, km: Math.max(0, Math.round(t * L * fator)), off });
   }
   lista.sort((a, b) => a.km - b.km);
   return { o, d, lista, faixa, fator, L, aprox: fator === 1.25 };
@@ -3690,7 +3694,14 @@ function sugPostoFixo(input, i) {
     if (!ELET) return;
     const c = eletCorredor(), toks = semAc(input.value).split(' ').filter(Boolean);
     let l;
-    if (c) l = c.lista.filter(x => toks.every(t => x.p.k.includes(t)));
+    if (c) {
+      l = c.lista.filter(x => toks.every(t => x.p.k.includes(t)));
+      if (!toks.length) {   // sem texto: os postos em volta do ponto provável desta parada, na ordem do caminho
+        const antes = paradasFixas.slice(0, i).reduce((s, q) => s + (q.km || 0), 0), kmTot = parseFloat(document.getElementById('pl-km').value) || c.L * c.fator;
+        const alvo = paradasFixas[i].km ? antes + paradasFixas[i].km : (antes + kmTot) / 2;
+        l = l.filter(x => x.km > antes).sort((a, b) => Math.abs(a.km - alvo) - Math.abs(b.km - alvo)).slice(0, 12).sort((a, b) => a.km - b.km);
+      }
+    }
     else { if (!toks.length || semAc(input.value).length < 3) return sugMostrar(input, [], null); l = ELET.p.filter(p => toks.every(t => p.k.includes(t))).map(p => ({ p })); }
     sugMostrar(input, l.slice(0, 10).map(x => ({ t: x.p.nome, s: [x.km != null && '~' + x.km + ' km', x.p.cid && x.p.cid + (x.p.uf ? '-' + x.p.uf : ''), x.p.kw && x.p.kw + ' kW'].filter(Boolean).join(' · '), x })), it => {
       const pf = paradasFixas[i], antes = paradasFixas.slice(0, i).reduce((s, q) => s + (q.km || 0), 0);
