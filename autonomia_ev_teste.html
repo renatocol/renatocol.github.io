@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="53">
+<meta name="version" content="54">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -111,6 +111,20 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
 .btn { font-size: 13px; padding: 10px 16px; border: 1px solid var(--border2); border-radius: var(--radius); background: transparent; color: var(--text); cursor: pointer; font-weight: 500; font-family: var(--sans); transition: background .15s; }
 .btn:active { background: var(--bg3); }
 .btn-green { border-color: var(--green-dim); color: var(--green-light); }
+.sug-list { display:none; position:absolute; left:0; right:0; top:100%; z-index:60; background:var(--bg2); border:1px solid var(--border2); border-radius:var(--radius); box-shadow:0 6px 18px rgba(0,0,0,.25); max-height:260px; overflow:auto; }
+.sug-item { padding:9px 10px; font-size:13px; cursor:pointer; border-bottom:1px solid var(--border); color:var(--text); }
+.sug-item:last-child { border-bottom:0; }
+.sug-item small { color:var(--text3); font-family:var(--mono); font-size:10px; }
+.elet-row { border-bottom:1px solid var(--border); padding:7px 0; font-size:12px; }
+.elet-km { font-family:var(--mono); font-size:11px; color:var(--green-light); margin-right:6px; }
+.elet-sub { font-family:var(--mono); font-size:10px; color:var(--text3); margin-top:2px; line-height:1.5; }
+.elet-acts { font-family:var(--mono); font-size:10px; margin-top:3px; display:flex; gap:14px; }
+.elet-acts a, .elet-chip { color:var(--green-light); cursor:pointer; text-decoration:underline; }
+.elet-chip { display:inline-block; font-family:var(--mono); font-size:10px; }
+.elet-grupo { border-bottom:1px solid var(--border); padding:7px 0; font-size:12px; }
+.elet-grupo summary { cursor:pointer; color:var(--text2); }
+.elet-grupo .elet-row { padding-left:10px; }
+.elet-grupo .elet-row:last-child { border-bottom:0; }
 .btn-green:active { background: var(--green-dim); }
 .btn-red { border-color: #5a2020; color: var(--danger); }
 .btn-red:active { background: var(--danger-bg); }
@@ -300,7 +314,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <div class="adv-body" id="about-body">
         <div style="padding-top:10px">
           Este aplicativo registra e analisa o desempenho do seu veículo elétrico, considerando autonomia real, eficiência por perfil de condução, custo por km e planejamento de viagens longas.<br><br>
-          Conforme as viagens são registradas, o aplicativo elabora automaticamente um modelo físico de consumo ajustado pelos seus dados reais, levando em conta velocidade, temperatura, ar-condicionado, tráfego, número de ocupantes e topografia. Quanto mais viagens registradas, mais preciso o planejamento.
+          Conforme as viagens são registradas, o aplicativo elabora automaticamente um modelo físico de consumo ajustado pelos seus dados reais, levando em conta velocidade, temperatura, ar-condicionado, tráfego, número de ocupantes e topografia. Quanto mais viagens registradas, mais preciso o planejamento.<br><br>
+          <span style="color:var(--text3);font-size:11px">Dados de eletropostos: <a href="https://openchargemap.org" target="_blank" rel="noopener" style="color:var(--green-light)">Open Charge Map</a> (CC BY 4.0 e CC0, conforme a fonte). Coordenadas e altitudes dos municípios: IBGE (Cadastro de Localidades 2010).</span>
         </div>
       </div>
 
@@ -727,7 +742,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <p class="sdiv">Local de recarga</p>
     <div class="g2">
-      <div class="fg"><label>Posto / local</label><input type="text" id="f-posto" placeholder="ex: Shell Anhanguera"></div>
+      <div class="fg"><label>Posto / local</label><input type="text" id="f-posto" placeholder="ex: Shell Anhanguera" autocomplete="off" oninput="sugPosto(this,'f-mun','f-oper')"></div>
       <div class="fg"><label>Município</label><input type="text" id="f-mun" placeholder="ex: Campinas"></div>
       <div class="fg"><label>Operadora</label><input type="text" id="f-oper" placeholder="ex: Volty"></div>
       <div class="fg"><label>Observação</label><input type="text" id="f-obs" placeholder="ex: SP → interior"></div>
@@ -901,9 +916,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
             <div class="fg"><label>Total pago (R$)</label><input type="number" id="va-total-pago" min="0" step="0.01" placeholder="45.00"></div>
           </div>
           <div class="g2">
-            <div class="fg"><label>Posto / local</label><input type="text" id="va-posto" placeholder="ex: Posto BR Km 47"></div>
+            <div class="fg"><label>Posto / local</label><input type="text" id="va-posto" placeholder="ex: Posto BR Km 47" autocomplete="off" oninput="sugPosto(this,null,'va-oper')"></div>
             <div class="fg"><label>Operadora</label><input type="text" id="va-oper" placeholder="ex: Zletric"></div>
           </div>
+          <a class="elet-chip" onclick="eletIrPainel(true)">⚡ Postos DC próximos</a>
         </div>
       </div>
 
@@ -1210,8 +1226,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
   <div class="panel">
     <p class="sl">Dados da viagem</p>
     <div class="g2" style="margin-bottom:10px">
-      <div class="fg"><label>Local de partida</label><input type="text" id="pl-orig" placeholder="ex: São Paulo-SP" oninput="calcPlan()"></div>
-      <div class="fg"><label>Destino</label><input type="text" id="pl-dest" placeholder="ex: Campinas-SP" oninput="calcPlan()"></div>
+      <div class="fg"><label>Local de partida</label><input type="text" id="pl-orig" placeholder="ex: São Paulo – SP" autocomplete="off" onfocus="carregarMun()" oninput="calcPlan();sugMun(this)"></div>
+      <div class="fg"><label>Destino</label><input type="text" id="pl-dest" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="calcPlan();sugMun(this)"></div>
     </div>
     <div class="g2">
       <div class="fg"><label>SoC atual (%)</label><input type="number" id="pl-soc" min="1" max="100" placeholder="ex: 85" oninput="calcPlan()"></div>
@@ -1267,8 +1283,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <button class="seg-btn" onclick="setPlTopo(0.5,this)">Misto</button>
       </div>
       <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
-      <div style="display:flex;gap:6px"><input type="number" id="pl-desn" step="1" placeholder="ex: −110" oninput="calcPlan()" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('pl-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
-      <p class="fhint">Altitude do destino menos a da origem (negativo se desceu; ± troca o sinal). Com ele, o app calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p></div>
+      <div style="display:flex;gap:6px"><input type="number" id="pl-desn" step="1" placeholder="ex: −110" oninput="plDesnEditado(this)" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('pl-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
+      <p class="fhint">Escolhendo origem e destino na lista ("Cidade – UF"), o app preenche sozinho pelas altitudes do IBGE. Altitude do destino menos a da origem (negativo se desceu; ± troca o sinal). Com ele, o app calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p>
+      <p class="fhint" id="pl-desn-auto" style="color:var(--green-light)"></p></div>
     </div>
     <div style="margin-bottom:10px">
       <div class="seg-label">Margem de segurança ao chegar</div>
@@ -1294,6 +1311,23 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <p class="sl">Roteiro de viagem</p>
       <div id="pl-etapas"></div>
     </div>
+    <div class="panel" id="elet-panel" style="margin-top:0">
+      <div class="adv-toggle" id="elet-toggle" onclick="toggleAdv(this,'elet-body');eletAbrir()">
+        <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
+        <span style="color:var(--text2);font-weight:500">⚡ Eletropostos rápidos (DC)</span>
+      </div>
+      <div class="adv-body" id="elet-body"><div style="padding-top:10px">
+        <div id="elet-corredor"></div>
+        <div style="display:flex;gap:6px;margin-bottom:6px">
+          <input type="text" id="elet-busca" placeholder="cidade, rodovia, rede ou nome" autocomplete="off" oninput="eletBuscar()" style="flex:1">
+          <button type="button" class="btn" id="elet-perto" style="padding:0 10px;white-space:nowrap" onclick="eletPertoDeMim()">📍 Perto de mim</button>
+        </div>
+        <div id="elet-res"></div>
+        <div style="margin-top:10px"><button type="button" class="btn" style="width:100%" onclick="eletMapa()">🗺 Ver no mapa (Open Charge Map)</button>
+          <p class="fhint" style="text-align:center">requer internet · abre o site externo do Open Charge Map</p></div>
+        <p class="fhint" id="elet-fonte" style="margin-top:8px"></p>
+      </div></div>
+    </div>
     <div class="alert a-warn" style="margin-top:0;margin-bottom:12px;font-size:11px">
       ⚠ As estimativas não substituem o acompanhamento do estado real da bateria no painel do veículo durante a viagem.
     </div>
@@ -1301,12 +1335,20 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <p class="sl">Nota</p>
       <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">
         Paradas distribuídas uniformemente ao longo do trajeto. O tempo de recarga considera a potência máxima AC/DC do veículo (aba Veículo) e a do carregador informado — usando sempre a menor entre as duas.<br><br>
-        Este app calcula <strong style="color:var(--text2)">quanto</strong> carregar em cada parada. Use o <span style="color:var(--green-light)">Carregados.com.br</span> para saber <strong style="color:var(--text2)">onde</strong> estão os eletropostos no trajeto.<br><br>
+        Este app calcula <strong style="color:var(--text2)">quanto</strong> carregar em cada parada. Para saber <strong style="color:var(--text2)">onde</strong>, abra <span style="color:var(--green-light)">⚡ Eletropostos rápidos (DC)</span> acima: postos do caminho, busca, "perto de mim" e o mapa do Open Charge Map.<br><br>
         <strong style="color:var(--text2)">Ocupantes:</strong> cada passageiro adicional (75 kg) aumenta o consumo proporcionalmente pela massa total do veículo. <strong style="color:var(--text2)">Topografia:</strong> sem o desnível, Subida aplica +6% de energia, Descida −4% e Misto +1%. <strong style="color:var(--text2)">Desnível (m):</strong> quando informado, o app soma a energia para elevar o carro (com eficiência de 85%) ou desconta a recuperada na descida (regeneração de 70%), distribuída ao longo do trajeto.
       </div>
     </div>
   </div>
 </div><!-- /pane-plan -->
+<div id="ocm-overlay" style="display:none;position:fixed;inset:0;z-index:1000;background:var(--bg);flex-direction:column">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--text3)">
+    <span>Open Charge Map · site externo</span>
+    <span style="display:flex;gap:14px;align-items:center"><a id="ocm-ext" target="_blank" rel="noopener" style="color:var(--green-light)">abrir no navegador</a>
+    <button type="button" class="btn" style="padding:4px 12px" onclick="eletMapaFechar(true)">✕ Fechar</button></span>
+  </div>
+  <iframe id="ocm-frame" title="Mapa do Open Charge Map" style="flex:1;border:0;width:100%" allow="geolocation"></iframe>
+</div>
 
 </div><!-- /content -->
 
@@ -3203,6 +3245,244 @@ function resetVaUI() {
   updateTabBadge(); setStatus('pronto');
 }
 
+// ─── ELETROPOSTOS DC E MUNICÍPIOS (v54) ───────────────────────────────────────
+// Bases estáticas ao lado do app (municipios.json: IBGE 2010; eletropostos.json: Open Charge Map).
+// Baixadas só quando usadas; o service worker guarda para uso offline. Nada do usuário é enviado.
+const ELET_FAIXA_KM = 25, ELET_MAX = 20;
+let MUN = null, ELET = null, munProm = null, eletProm = null, eletPos = null, plDesnManual = false;
+function semAc(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function escH(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function carregarMun() {
+  if (MUN) return Promise.resolve(MUN);
+  if (!munProm) munProm = fetch('municipios.json').then(r => r.json()).then(d => {
+    MUN = d.m.map(x => ({ n: x[0], uf: x[1], lat: x[2], lon: x[3], alt: x[4], k: semAc(x[0]) })); return MUN;
+  }).catch(() => { munProm = null; return null; });
+  return munProm;
+}
+function carregarElet() {
+  if (ELET) return Promise.resolve(ELET);
+  if (!eletProm) eletProm = fetch('eletropostos.json').then(r => r.json()).then(d => {
+    ELET = { data: d.data, p: d.p.map(x => ({ id: x[0], nome: x[1], cid: cidFmt(x[2]), uf: x[3], lat: x[4], lon: x[5], kw: x[6], con: x[7], pts: x[8], op: x[9], end: x[10],
+      k: semAc([x[1], x[2], x[3], x[9], x[10]].join(' ')) })).filter(p => !(p.kw && p.kw < 20)) };   // abaixo de 20 kW não é recarga rápida
+    return ELET;
+  }).catch(() => { eletProm = null; return null; });
+  return eletProm;
+}
+const MINUSC = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'd']);
+function cidFmt(c) {
+  if (!c || c !== c.toUpperCase()) return c || '';
+  return c.toLowerCase().split(' ').map((w, i) => (i && MINUSC.has(w)) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+function dataBr(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; }
+function distKm(a, b, c, d) {
+  const r = Math.PI / 180, h = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+// "Bebedouro – SP", "Bebedouro-SP", "bebedouro" (se único) → município
+function acharMun(txt) {
+  if (!MUN || !txt) return null;
+  const m = /^(.*\S)\s*[–—-]\s*([A-Za-z]{2})\s*$/.exec(txt.trim());
+  const nome = semAc(m ? m[1] : txt), uf = m ? m[2].toUpperCase() : null;
+  const c = MUN.filter(x => x.k === nome && (!uf || x.uf === uf));
+  return c.length === 1 ? c[0] : null;
+}
+function rotMun(x) { return x.n + ' – ' + x.uf; }
+
+// ── Sugestões (lista curta abaixo do campo) ──
+function sugMostrar(input, itens, escolher) {
+  let box = input.parentNode.querySelector('.sug-list');
+  if (!box) { box = document.createElement('div'); box.className = 'sug-list'; input.parentNode.style.position = 'relative'; input.after(box); }
+  if (!itens.length) { box.style.display = 'none'; return; }
+  box.innerHTML = itens.map((it, i) => `<div class="sug-item" data-i="${i}">${escH(it.t)}${it.s ? `<small> ${escH(it.s)}</small>` : ''}</div>`).join('');
+  box.style.display = 'block';
+  box.querySelectorAll('.sug-item').forEach(el => el.addEventListener('mousedown', ev => {
+    ev.preventDefault(); box.style.display = 'none'; escolher(itens[+el.dataset.i]);
+  }));
+  if (!input.dataset.sugBlur) { input.dataset.sugBlur = 1; input.addEventListener('blur', () => setTimeout(() => { box.style.display = 'none'; }, 150)); }
+}
+function sugMun(input) {
+  carregarMun().then(() => {
+    const q = semAc(input.value);
+    if (!MUN || q.length < 2 || acharMun(input.value)) return sugMostrar(input, [], null);
+    const ini = [], meio = [];
+    for (const x of MUN) { if (x.k.startsWith(q)) ini.push(x); else if (x.k.includes(' ' + q)) meio.push(x); if (ini.length >= 8) break; }
+    const lista = ini.concat(meio).slice(0, 6).map(x => ({ t: rotMun(x), s: x.alt != null ? x.alt + ' m' : '', x }));
+    sugMostrar(input, lista, it => { input.value = rotMun(it.x); input.dispatchEvent(new Event('input')); });
+  });
+}
+function sugPosto(input, idMun, idOper) {
+  carregarElet().then(() => {
+    const toks = semAc(input.value).split(' ').filter(Boolean);
+    if (!ELET || semAc(input.value).length < 3) return sugMostrar(input, [], null);
+    const lista = ELET.p.filter(p => toks.every(t => p.k.includes(t))).slice(0, 6)
+      .map(p => ({ t: p.nome, s: [p.cid && (p.cid + (p.uf ? '-' + p.uf : '')), p.kw && p.kw + ' kW'].filter(Boolean).join(' · '), p }));
+    sugMostrar(input, lista, it => {
+      input.value = it.p.nome;
+      if (idMun && it.p.cid) document.getElementById(idMun).value = it.p.cid;
+      if (idOper && it.p.op) document.getElementById(idOper).value = it.p.op;
+    });
+  });
+}
+
+// ── Desnível automático no Planejar (altitudes das sedes, IBGE 2010) ──
+function plDesnEditado(el) { plDesnManual = el.value !== '' && el.value !== '-'; delete el.dataset.auto; calcPlan(); }
+function planAutoDesn() {
+  const el = document.getElementById('pl-desn'), info = document.getElementById('pl-desn-auto');
+  if (!el || !info) return;
+  if (!MUN) { carregarMun().then(m => { if (m) calcPlan(); }); return; }
+  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  if (plDesnManual) { info.innerHTML = (o && d && o.alt != null && d.alt != null) ? `Altitudes (IBGE): ${escH(o.n)} ${o.alt} m → ${escH(d.n)} ${d.alt} m. <a onclick="plDesnAuto()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar ${d.alt - o.alt > 0 ? '+' : ''}${d.alt - o.alt} m</a>` : ''; return; }
+  if (o && d && o.alt != null && d.alt != null) {
+    el.value = d.alt - o.alt; el.dataset.auto = 1;
+    info.textContent = `Automático pelas altitudes das sedes (IBGE): ${o.n} ${o.alt} m → ${d.n} ${d.alt} m. Pode editar.`;
+  } else {
+    if (el.dataset.auto) { el.value = ''; delete el.dataset.auto; }
+    info.textContent = (o || d) ? 'Escolha origem e destino na lista ("Cidade – UF") para o desnível automático.' : '';
+  }
+}
+function plDesnAuto() { plDesnManual = false; calcPlan(); }
+
+// ── Corredor: postos DC a até 25 km da linha reta origem → destino, na ordem do caminho ──
+function eletCorredor() {
+  if (!MUN || !ELET) return null;
+  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  if (!o || !d || (o.lat === d.lat && o.lon === d.lon)) return null;
+  const cos = Math.cos((o.lat + d.lat) / 2 * Math.PI / 180), X = lon => lon * 111.32 * cos, Y = lat => lat * 110.57;
+  const dx = X(d.lon) - X(o.lon), dy = Y(d.lat) - Y(o.lat), L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
+  const km = parseFloat(document.getElementById('pl-km').value);
+  const fator = (!isNaN(km) && km / L >= 1 && km / L <= 2.5) ? km / L : 1.25;
+  // faixa cresce com a distância (estradas se afastam mais da linha reta em viagens longas): 25 a 50 km
+  const faixa = Math.round(Math.min(50, Math.max(ELET_FAIXA_KM, 0.10 * L)));
+  const lista = [];
+  for (const p of ELET.p) {
+    const px = X(p.lon) - X(o.lon), py = Y(p.lat) - Y(o.lat), t = (px * dx + py * dy) / L2;
+    if (t < -0.03 || t > 1.03) continue;
+    if (Math.hypot(px, py) < 20) continue;                 // postos da cidade de origem: fora da lista
+    const off = Math.abs(px * dy - py * dx) / L;
+    if (off <= faixa) lista.push({ p, km: Math.max(0, Math.round(t * L * fator)), off });
+  }
+  lista.sort((a, b) => a.km - b.km);
+  return { o, d, lista, faixa, aprox: fator === 1.25 };
+}
+function eletLinha(p, extra) {
+  const info = [p.kw ? `<strong style="color:var(--text2)">${p.kw} kW</strong>` : '', p.con, p.pts > 1 ? p.pts + ' pontos' : ''].filter(Boolean).join(' · ');
+  const local = [p.cid && (p.cid + (p.uf ? '-' + p.uf : '')), p.op].filter(Boolean).join(' · ');
+  return `<div class="elet-row">
+    <div>${extra ? `<span class="elet-km">${extra}</span>` : ''}<span style="color:var(--text)">${escH(p.nome)}</span></div>
+    <div class="elet-sub">${info}${local ? ' · ' + escH(local) : ''}</div>
+    <div class="elet-acts"><a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}" target="_blank" rel="noopener">Abrir no Maps</a>
+      <a onclick="eletMapa(${p.id})">detalhes (OCM)</a></div></div>`;
+}
+function eletRenderCorredor() {
+  const el = document.getElementById('elet-corredor'); if (!el) return;
+  const c = eletCorredor();
+  if (!c) {
+    el.innerHTML = MUN && ELET ? '<p class="fhint" style="margin:0 0 10px">Com origem e destino escolhidos na lista ("Cidade – UF"), os postos DC do caminho aparecem aqui.</p>' : '';
+    return;
+  }
+  // agrupa postos seguidos da mesma cidade (em cidades grandes, um bloco fechado por padrão)
+  const grupos = [];
+  for (const x of c.lista) {
+    const g = grupos[grupos.length - 1], chave = x.p.cid + '|' + x.p.uf;
+    if (g && g.chave === chave) g.itens.push(x); else grupos.push({ chave, itens: [x] });
+  }
+  const html = grupos.map(g => {
+    if (g.itens.length < 3) return g.itens.map(x => eletLinha(x.p, '~' + x.km + ' km')).join('');
+    const a = g.itens[0], kmax = Math.max(...g.itens.map(x => x.p.kw || 0));
+    return `<details class="elet-grupo"><summary><span class="elet-km">~${a.km}${g.itens[g.itens.length - 1].km !== a.km ? '–' + g.itens[g.itens.length - 1].km : ''} km</span>${escH(a.p.cid || 'sem cidade')}${a.p.uf ? '-' + a.p.uf : ''} · ${g.itens.length} postos${kmax ? ' · até ' + kmax + ' kW' : ''}</summary>${g.itens.map(x => eletLinha(x.p, '~' + x.km + ' km')).join('')}</details>`;
+  }).join('');
+  el.innerHTML = `<p class="sl" style="margin-bottom:4px">No caminho: ${escH(c.o.n)} → ${escH(c.d.n)}</p>
+    <p class="fhint" style="margin:0 0 6px">${c.lista.length} posto${c.lista.length === 1 ? '' : 's'} DC numa faixa de ${c.faixa} km em torno da linha reta, na ordem do caminho (sem os da cidade de origem). Km aproximado desde a origem${c.aprox ? ' — informe a distância para melhorar' : ''}.</p>
+    ${html || '<p class="fhint">Nenhum posto DC da base nessa faixa.</p>'}
+    <div style="border-top:1px solid var(--border);margin:10px 0"></div>`;
+}
+// Postos perto de uma parada do roteiro (km desde a origem)
+function eletPertoDoKm(km) {
+  const c = eletCorredor(); if (!c) return null;
+  return c.lista.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
+}
+function eletChipParada(km) {
+  if (km == null) return '';
+  const l = eletPertoDoKm(km);
+  if (!l) return `<div style="margin-top:6px"><a onclick="eletIrPainel()" class="elet-chip">⚡ Procurar postos DC</a></div>`;
+  if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
+  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">⚡ Postos DC por aqui:${l.map(x => `<br>~${x.km} km · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a>`).join('')}</div>`;
+}
+
+// ── Busca e "perto de mim" ──
+function eletBuscar() {
+  const res = document.getElementById('elet-res'); if (!res || !ELET) return;
+  const q = semAc(document.getElementById('elet-busca').value), toks = q.split(' ').filter(Boolean);
+  if (!toks.length && !eletPos) { res.innerHTML = ''; return; }
+  let l = ELET.p.filter(p => toks.every(t => p.k.includes(t)));
+  if (eletPos) { l = l.map(p => ({ p, d: distKm(eletPos.lat, eletPos.lon, p.lat, p.lon) })).sort((a, b) => a.d - b.d); }
+  else l = l.map(p => ({ p }));
+  const n = l.length;
+  res.innerHTML = (n ? l.slice(0, ELET_MAX).map(x => eletLinha(x.p, x.d != null ? (x.d < 10 ? x.d.toFixed(1).replace('.', ',') : Math.round(x.d)) + ' km' : '')).join('') : '<p class="fhint">Nenhum posto encontrado.</p>')
+    + (n > ELET_MAX ? `<p class="fhint">Mostrando ${ELET_MAX} de ${n}${eletPos ? ', os mais próximos' : ''}. Refine a busca.</p>` : '');
+}
+function eletPertoDeMim() {
+  const res = document.getElementById('elet-res');
+  if (!navigator.geolocation) { showToast('⚠ Localização indisponível neste aparelho.', 'err', 4); return; }
+  res.innerHTML = '<p class="fhint">Obtendo a sua localização… (fica só no aparelho)</p>';
+  navigator.geolocation.getCurrentPosition(pos => {
+    eletPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    document.getElementById('elet-perto').classList.add('btn-green');
+    carregarElet().then(() => eletBuscar());
+  }, () => { res.innerHTML = '<p class="fhint">Não foi possível obter a localização. Confira se a permissão de localização está liberada para o app.</p>'; },
+  { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 });
+}
+function eletAbrir() {
+  const body = document.getElementById('elet-body'); if (!body.classList.contains('open')) return;
+  const f = document.getElementById('elet-fonte');
+  f.textContent = 'Carregando a base de postos…';
+  Promise.all([carregarElet(), carregarMun()]).then(([e]) => {
+    if (!e) { f.textContent = 'Não foi possível carregar a base de postos (é preciso internet na primeira vez).'; return; }
+    f.innerHTML = `Base de ${dataBr(e.data)} · ${e.p.length.toLocaleString('pt-BR')} postos DC · Dados: Open Charge Map (CC BY 4.0). A base é parcial: alguns postos podem faltar ou estar desatualizados.`;
+    eletRenderCorredor(); eletBuscar();
+  });
+}
+function eletIrPainel(perto) {
+  switchTab('plan');
+  const body = document.getElementById('elet-body'), tog = document.getElementById('elet-toggle');
+  if (!body.classList.contains('open')) toggleAdv(tog, 'elet-body');
+  eletAbrir();
+  if (perto) eletPertoDeMim();
+  setTimeout(() => document.getElementById('elet-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+}
+
+// ── Mapa do Open Charge Map (site externo, só ao toque) ──
+function eletMapa(id) {
+  const ov = document.getElementById('ocm-overlay');
+  let lat, lon;
+  if (eletPos) { lat = eletPos.lat; lon = eletPos.lon; }
+  else { const c = MUN && acharMun(document.getElementById('pl-orig').value); if (c) { lat = c.lat; lon = c.lon; } }
+  const qs = 'mode=embedded&languagecode=pt' + (id ? '&id=' + id : '') + (lat != null ? `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` : '');
+  const url = 'https://map.openchargemap.io/?' + qs;
+  document.getElementById('ocm-frame').src = url;
+  document.getElementById('ocm-ext').href = url.replace('mode=embedded&', '');
+  ov.style.display = 'flex';
+  history.pushState({ ocm: 1 }, '');
+}
+function eletMapaFechar(doBack) {
+  const ov = document.getElementById('ocm-overlay'); if (ov.style.display === 'none') return;
+  ov.style.display = 'none'; document.getElementById('ocm-frame').src = 'about:blank';
+  if (doBack && history.state && history.state.ocm) history.back();
+}
+window.addEventListener('popstate', () => eletMapaFechar(false));
+
+// ── Trechos no Histórico ──
+function trechosHtml(t) {
+  if (!Array.isArray(t.trechos) || t.trechos.length < 1) return '';
+  const rows = t.trechos.map(x => {
+    const kwh = (x.socI - x.socF) * vehicle.batt * vehicle.util / 100, ef = kwh > 0 ? (x.km / kwh).toFixed(2) : '—';
+    const det = [x.km + ' km', x.socI + '%→' + x.socF + '%', ef + ' km/kWh', x.efPainel ? 'painel ' + (100 / x.efPainel).toFixed(2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
+      x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : '', x.posto ? escH(x.posto) : ''].filter(Boolean).join(' · ');
+    return `<div style="padding:4px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--text2)">Trecho ${x.n}</span> · ${det}${x.socPosRecarga != null ? `<br><span style="color:var(--green-light)">⚡ recarregado até ${x.socPosRecarga}%</span>` : ''}</div>`;
+  }).join('');
+  return `<details style="margin-bottom:8px;font-size:10px;font-family:var(--mono);color:var(--text3)"><summary style="cursor:pointer;color:var(--green-light)">${t.trechos.length} trecho${t.trechos.length > 1 ? 's' : ''} (Viagem ativa)</summary><div style="margin-top:4px">${rows}</div></details>`;
+}
+
 // ─── HISTÓRICO ────────────────────────────────────────────────────────────────
 function renderStats() {
   const filtered = statsFilter==='todos' ? trips : trips.filter(t=>t.perfil===statsFilter);
@@ -3269,6 +3549,7 @@ function renderStats() {
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">R$/km</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${cpm?'R$'+cpm.toFixed(3):'—'}</p></div>
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">Custo total</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${cpm?'R$'+(cpm*t.km).toFixed(2):'—'}</p></div>
       </div>
+      ${trechosHtml(t)}
       <button onclick="confirmDel(${t.id})" style="font-size:11px;padding:5px 12px;border:1px solid #5a2020;border-radius:var(--radius);background:transparent;color:var(--danger);cursor:pointer;font-family:var(--mono);width:100%">✕ Excluir esta viagem</button>
     </div>`;
   }).join('');
@@ -3489,6 +3770,9 @@ function setPfTipo(idx, tipo, btn) {
 }
 
 function calcPlan() {
+  planAutoDesn();
+  if (MUN && !ELET && acharMun(document.getElementById('pl-orig').value) && acharMun(document.getElementById('pl-dest').value)) carregarElet().then(e => { if (e) calcPlan(); });
+  if (document.getElementById('elet-body') && document.getElementById('elet-body').classList.contains('open')) eletRenderCorredor();
   const soc  = parseFloat(document.getElementById('pl-soc').value);
   const km   = parseFloat(document.getElementById('pl-km').value);
   const perf = document.getElementById('pl-perfil').value;
@@ -3799,8 +4083,7 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   if(sub) html+=`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">${sub}</div>`;
   if(!isPartida&&!isFinal&&kmTrecho>0){
     html+=`<div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px">Trecho: <strong style="color:var(--text2)">${kmTrecho} km</strong> · ${minTrecho} min</div>`;
-    const carregadosUrl='https://carregados.com.br/mapa?planejar=viagem';
-    html+=`<div style="margin-top:6px"><a href="${carregadosUrl}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--green-light);border:1px solid var(--green-dim);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--green-dim)">Carregadores no trajeto — Carregados.com.br</a></div>`;
+    html+=eletChipParada(kmAcumulado);
     if(socAntes!=null) html+=`<div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:6px">Chegada com ~${Math.max(0,socAntes)}% de bateria</div>`;
     if(kmAcumulado!=null && kmTotalTrip!=null){
       const restante=Math.max(0,kmTotalTrip-kmAcumulado);
