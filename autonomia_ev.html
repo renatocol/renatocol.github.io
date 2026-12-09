@@ -3703,8 +3703,12 @@ function sugPostoFixo(input, i) {
       l = c.lista.filter(x => toks.every(t => x.p.k.includes(t)));
       if (!toks.length) {   // sem texto: os postos em volta do ponto provável desta parada, na ordem do caminho
         const antes = paradasFixas.slice(0, i).reduce((s, q) => s + (q.km || 0), 0), kmTot = parseFloat(document.getElementById('pl-km').value) || c.L * c.fator;
-        const alvo = paradasFixas[i].km ? antes + paradasFixas[i].km : (antes + kmTot) / 2;
-        l = l.filter(x => x.km > antes).sort((a, b) => Math.abs(a.km - alvo) - Math.abs(b.km - alvo)).slice(0, 12).sort((a, b) => a.km - b.km);
+        // alcance até a margem: da partida com o SoC informado; das paradas seguintes, saindo com ~80%
+        const alc = plAlcance ? Math.max(0, ((i === 0 ? plAlcance.soc : 80) - plMargem) / 100 * plAlcance.kwhUtil * plAlcance.ef) : null;
+        const alvo = paradasFixas[i].km ? antes + paradasFixas[i].km : antes + Math.min((kmTot - antes) / 2, alc ? 0.9 * alc : Infinity);
+        let cand = l.filter(x => x.km > antes);
+        if (alc && !paradasFixas[i].km) { const dentro = cand.filter(x => x.km <= antes + alc); if (dentro.length) cand = dentro; }
+        l = cand.sort((a, b) => Math.abs(a.km - alvo) - Math.abs(b.km - alvo)).slice(0, 10).sort((a, b) => a.km - b.km);
       }
     }
     else { if (!toks.length || semAc(input.value).length < 3) return sugMostrar(input, [], null); l = ELET.p.filter(p => toks.every(t => p.k.includes(t))).map(p => ({ p })); }
@@ -3912,6 +3916,7 @@ let plTipo = 'dc';
 let plModoFixo = false;
 // Array de paradas fixas (até MAX_PARADAS_FIXAS), preenchido dinamicamente pela UI.
 let paradasFixas = [{tipo:'dc', km:null, kw:null}];
+let plAlcance = null;   // eficiência e SoC do último cálculo, para sugerir postos dentro da autonomia
 
 function setPlTipo(tipo, btn) {
   plTipo = tipo;
@@ -4052,6 +4057,7 @@ function calcPlan() {
 
   const kwhMargUtil=plMargem/100*BATT*UTIL;  // margem sobre energia utilizável
   const kwhDisp=soc*BATT/100*UTIL, kwhNeed=km/ef, kwhTotal=kwhNeed+kwhMargUtil, kwhDef=kwhTotal-kwhDisp;
+  plAlcance = { ef, soc, kwhUtil: BATT*UTIL };
   const vMed=velFallback(perf);
   const hViagem=km/vMed;
   const hStr=h=>Math.floor(h)+'h'+(Math.round((h%1)*60)).toString().padStart(2,'0')+'min';
