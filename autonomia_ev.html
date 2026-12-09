@@ -3487,13 +3487,17 @@ function eletPertoDoKm(km) {
   const c = eletCorredor(); if (!c) return null;
   return c.lista.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
 }
-function eletChipParada(km) {
+function eletChipParada(km, marcavel) {
   if (km == null) return '';
   const l = eletPertoDoKm(km), c = eletCorredor();
   if (!l) return `<div style="margin-top:6px"><a onclick="eletIrPainel()" class="elet-chip">⚡ Procurar postos DC</a></div>`;
   const mapa = `<a onclick="eletMapaKm(${km})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver no mapa</a>`;
+  if (marcavel) plKmsRender.push(km);
+  const usar = x => !marcavel ? '' : plMarcados[km] == x.p.id
+    ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
+    : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
   if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. ${mapa} · <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
-  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">⚡ Postos DC próximos (${mapa}):${l.map(x => `<br>~${x.km} km · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>`).join('')}</div>`;
+  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">⚡ Postos DC próximos (${mapa}):${l.map(x => `<br>~${x.km} km · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
 }
 // Mapa centrado no ponto estimado de uma parada (km desde a origem, sobre a linha reta)
 function eletMapaKm(km) {
@@ -3919,11 +3923,27 @@ let paradasFixas = [{tipo:'dc', km:null, kw:null}];
 let plAlcance = null;
 // Novo trajeto (outra origem ou outro destino reconhecido na lista de municípios) → as paradas fixas do trajeto anterior são limpas
 let plRotaChave = null;
+// Postos marcados com "usar" nas paradas do plano automático (km da parada → id do posto), só para o link do Google Maps
+let plMarcados = {}, plKmsRender = [];
+function plMarcar(km, id) { if (plMarcados[km] == id) delete plMarcados[km]; else plMarcados[km] = id; calcPlan(); }
+function plUrlRota(orig, dest, pts) {
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(orig) + '&destination=' + encodeURIComponent(dest)
+    + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(p => p.lat + ',' + p.lon).join('|')) : '');
+}
+// Depois de montar o roteiro automático: descarta marcações de paradas que não existem mais e atualiza o link
+function plAtualizaRota() {
+  for (const k of Object.keys(plMarcados)) if (!plKmsRender.includes(+k)) delete plMarcados[k];
+  const a = document.getElementById('pl-rota-gm'); if (!a || !ELET) return;
+  const pts = Object.keys(plMarcados).map(Number).sort((x, y) => x - y).map(k => ELET.p.find(p => p.id == plMarcados[k])).filter(Boolean);
+  a.href = plUrlRota(a.dataset.orig, a.dataset.dest, pts);
+  a.textContent = 'Ver rota no Google Maps' + (pts.length ? ' (com ' + pts.length + (pts.length > 1 ? ' postos marcados)' : ' posto marcado)') : '');
+}
 function plRotaMudou() {
   if (!MUN) return;
   const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
   if (!o || !d) return;                       // ainda digitando: não mexe
   const chave = o.k + '|' + o.uf + '>' + d.k + '|' + d.uf;
+  if (plRotaChave && chave !== plRotaChave) plMarcados = {};
   if (plRotaChave && chave !== plRotaChave && paradasFixas.some(q => q.km || q.posto)) {
     paradasFixas = [{tipo:'dc', km:null, kw:null}];
     renderParadasFixasUI();
@@ -4034,6 +4054,7 @@ function setPfTipo(idx, tipo, btn) {
 function calcPlan() {
   planAutoDesn();
   plRotaMudou();
+  plKmsRender = [];
   if (MUN && !ELET && acharMun(document.getElementById('pl-orig').value) && acharMun(document.getElementById('pl-dest').value)) carregarElet().then(e => { if (e) calcPlan(); });
   if (document.getElementById('elet-body') && document.getElementById('elet-body').classList.contains('open')) eletRenderCorredor();
   const soc  = parseFloat(document.getElementById('pl-soc').value);
@@ -4346,6 +4367,7 @@ function calcPlan() {
       null, null, true, 'Chegada', 'SoC: '+socChegFinal+'%'
     );
     etapas.innerHTML = html;
+    plAtualizaRota();
   }
 }
 
@@ -4367,7 +4389,7 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   if(sub) html+=`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">${sub}</div>`;
   if(!isPartida&&!isFinal&&kmTrecho>0){
     html+=`<div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px">Trecho: <strong style="color:var(--text2)">${kmTrecho} km</strong> · ${minTrecho} min</div>`;
-    html+=eletChipParada(kmAcumulado);
+    html+=eletChipParada(kmAcumulado, !plModoFixo);
     if(socAntes!=null) html+=`<div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:6px">Chegada com ~${Math.max(0,socAntes)}% de bateria</div>`;
     if(kmAcumulado!=null && kmTotalTrip!=null){
       const restante=Math.max(0,kmTotalTrip-kmAcumulado);
@@ -4387,9 +4409,8 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   else if(isFinal&&socDepois!==null){html+=`<div style="font-size:11px;color:var(--green-light);font-family:var(--mono);margin-top:4px">Chegada com ~${Math.max(0,socDepois)}% de bateria ✓</div>`;}
   if(isPartida&&orig&&dest){
     const pts=(plModoFixo&&ELET)?paradasFixas.map(q=>q.posto&&ELET.p.find(p=>p.id==q.posto.id)).filter(Boolean):[];
-    const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(orig)+'&destination='+encodeURIComponent(dest)
-      +(pts.length?'&waypoints='+encodeURIComponent(pts.map(p=>p.lat+','+p.lon).join('|')):'');
-    html+=`<div style="margin-top:6px"><a href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--info);border:1px solid var(--info);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--info-bg)">Ver rota no Google Maps</a></div>`;
+    const url=plUrlRota(orig,dest,pts);
+    html+=`<div style="margin-top:6px"><a id="pl-rota-gm" data-orig="${escH(orig)}" data-dest="${escH(dest)}" href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--info);border:1px solid var(--info);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--info-bg)">Ver rota no Google Maps</a></div>`;
   }
   html+=`</div></div>`;
   return html;
