@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="58">
+<meta name="version" content="59">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3572,9 +3572,14 @@ function eletMapa(id, latP, lonP) {
   const ov = document.getElementById('ocm-overlay');
   let lat, lon;
   const c = eletCorredor();
-  if (latP != null) { lat = latP; lon = lonP; }
-  else if (!id && c) { lat = (c.o.lat + c.d.lat) / 2; lon = (c.o.lon + c.d.lon) / 2; }      // meio do trajeto
-  else if (eletPos) { lat = eletPos.lat; lon = eletPos.lon; }                          // depois do "perto de mim"
+  // Privacidade: o mapa externo nunca recebe a posição do GPS. Vai o próprio posto (dado público),
+  // o meio do trajeto ou a sede do município (IBGE) mais próxima.
+  const pId = id && ELET ? ELET.p.find(p => p.id == id) : null;
+  if (pId) { lat = pId.lat; lon = pId.lon; }                                              // o próprio posto
+  else if (id) { lat = null; }                                                            // só o id
+  else if (latP != null) { lat = latP; lon = lonP; }
+  else if (c) { lat = (c.o.lat + c.d.lat) / 2; lon = (c.o.lon + c.d.lon) / 2; }           // meio do trajeto
+  else if (eletPos) { const m = munPerto(eletPos.lat, eletPos.lon); if (m) { lat = m.lat; lon = m.lon; } }   // sede mais próxima
   else { const o = MUN && acharMun(document.getElementById('pl-orig').value); if (o) { lat = o.lat; lon = o.lon; } }
   const qs = 'mode=embedded&languagecode=pt' + (id ? '&id=' + id : '') + (lat != null ? `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` : '');
   const url = 'https://map.openchargemap.io/?' + qs;
@@ -4348,7 +4353,9 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   }
   if(isFinal&&socDepois!==null){html+=`<div style="font-size:11px;color:var(--green-light);font-family:var(--mono);margin-top:4px">Chegada com ~${Math.max(0,socDepois)}% de bateria ✓</div>`;}
   if(isPartida&&orig&&dest){
-    const url='https://www.google.com/maps/dir/'+encodeURIComponent(orig)+'/'+encodeURIComponent(dest);
+    const pts=(plModoFixo&&ELET)?paradasFixas.map(q=>q.posto&&ELET.p.find(p=>p.id==q.posto.id)).filter(Boolean):[];
+    const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(orig)+'&destination='+encodeURIComponent(dest)
+      +(pts.length?'&waypoints='+encodeURIComponent(pts.map(p=>p.lat+','+p.lon).join('|')):'');
     html+=`<div style="margin-top:6px"><a href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--info);border:1px solid var(--info);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--info-bg)">Ver rota no Google Maps</a></div>`;
   }
   html+=`</div></div>`;
