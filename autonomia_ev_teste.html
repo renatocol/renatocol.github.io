@@ -3485,7 +3485,13 @@ function eletRenderCorredor() {
 // Postos perto de uma parada do roteiro (km desde a origem)
 function eletPertoDoKm(km) {
   const c = eletCorredor(); if (!c) return null;
-  return c.lista.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
+  const l = c.lista.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
+  if (l.length) return l;
+  // Nada a até 25 km: os mais próximos antes (até 80 km) e o mais próximo depois (até 50 km, exige mais bateria)
+  const antes = c.lista.filter(x => x.km < km && x.km >= km - 80).sort((a, b) => b.km - a.km).slice(0, 2);
+  const depois = c.lista.filter(x => x.km > km && x.km <= km + 50).sort((a, b) => a.km - b.km).slice(0, 1).map(x => ({ ...x, depois: true }));
+  const r = antes.reverse().concat(depois); r.ampliado = true;
+  return r;
 }
 function eletChipParada(km, marcavel) {
   if (km == null) return '';
@@ -3497,7 +3503,8 @@ function eletChipParada(km, marcavel) {
     ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
     : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
   if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. ${mapa} · <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
-  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">⚡ Postos DC próximos (${mapa}):${l.map(x => `<br>~${x.km} km · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
+  const cab = l.ampliado ? `⚡ Nenhum posto DC da base a até 25 km do km ${km}; os mais próximos (${mapa}):` : `⚡ Postos DC próximos (${mapa}):`;
+  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : ''} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
 }
 // Mapa centrado no ponto estimado de uma parada (km desde a origem, sobre a linha reta)
 function eletMapaKm(km) {
