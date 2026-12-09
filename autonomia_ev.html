@@ -1261,7 +1261,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       </div>
       <div class="fg" style="margin-bottom:14px">
         <label>Potência do carregador (kW)</label>
-        <input type="number" id="pl-kw" min="1" max="400" step="1" placeholder="ex: 100" oninput="calcPlan()">
+        <input type="number" id="pl-kw" min="1" max="400" step="1" placeholder="ex: 120" oninput="calcPlan()">
         <div class="fhint">Insira a potência nominal anunciada pelo carregador (ex: "100 kW" na placa ou no app do operador), não a potência máxima do seu veículo, que já é considerada automaticamente. O tempo estimado contempla a queda natural de potência ao longo da recarga.</div>
       </div>
     </div>
@@ -3918,7 +3918,7 @@ function setPlTipo(tipo, btn) {
   document.getElementById('pl-ctrl-tipo').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   const kwEl = document.getElementById('pl-kw');
-  kwEl.placeholder = tipo==='dc' ? 'ex: 100' : 'ex: 11';
+  kwEl.placeholder = tipo==='dc' ? 'ex: 120' : 'ex: 11';
   calcPlan();
 }
 
@@ -3932,7 +3932,7 @@ function renderParadasFixasUI() {
     const kwVal = (p.kw!=null && !isNaN(p.kw)) ? p.kw : '';
     const acActive = p.tipo==='ac' ? ' active' : '';
     const dcActive = p.tipo==='dc' ? ' active' : '';
-    const kwPlaceholder = p.tipo==='dc' ? 'ex: 100' : 'ex: 11';
+    const kwPlaceholder = p.tipo==='dc' ? 'ex: 120' : 'ex: 11';
     html += `
       <div class="panel" style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
@@ -4008,7 +4008,7 @@ function setPfTipo(idx, tipo, btn) {
   document.getElementById('pf-ctrl-tipo-'+idx).querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
   const kwEl = btn.closest('.panel').querySelector('input[type="number"][max="400"]');
-  if(kwEl) kwEl.placeholder = tipo==='dc' ? 'ex: 100' : 'ex: 11';
+  if(kwEl) kwEl.placeholder = tipo==='dc' ? 'ex: 120' : 'ex: 11';
   calcPlan();
 }
 
@@ -4145,7 +4145,7 @@ function calcPlan() {
         const kWchargerP= kWeffRawP*(pf.tipo==='dc'?0.80:0.90);
         paradas.push({
           km:pf.km, segKm,
-          socChega:Math.round(socChegaP), alcancavel,
+          socChega:Math.round(socChegaP), alcancavel, kwhSai:kwh,
           kwhCarrega, socSai:Math.round(kwh/(BATT*UTIL)*100),
           tipo:pf.tipo, kWeffRaw:kWeffRawP, kWcharger:kWchargerP
         });
@@ -4155,7 +4155,7 @@ function calcPlan() {
       kwh-=segKwhFx(kmAnterior, km, altAnt, altsFix?dFx.alt:null);
       const socFinal=kwh/(BATT*UTIL)*100;
       const valido=(kwh>=kwhMargUtil2-0.5)&&paradas.every(p=>p.alcancavel);
-      return {valido, socFinal, totalKwhCarregado, paradas, segFinalKm};
+      return {valido, socFinal, kwhFinal:kwh, totalKwhCarregado, paradas, segFinalKm};
     }
 
     const simFixo=simularParadasFixas(pontosFixos);
@@ -4168,12 +4168,23 @@ function calcPlan() {
     const chegLabelF=(orig&&dest)?orig+' → '+dest:'';
     const idxFalha=simFixo.paradas.findIndex(p=>!p.alcancavel);
     const nParadasF=pontosFixos.length;
+    // Se não chega com a margem: onde a bateria atinge a margem depois da última parada (estimativa pela eficiência média)
+    let avisoFinalF=null, kmSugF=null;
+    if(idxFalha===-1 && !simFixo.valido && simFixo.paradas.length){
+      const ult=simFixo.paradas[simFixo.paradas.length-1];
+      const kmS=Math.round((ult.km+Math.max(0,(ult.kwhSai-kwhMargUtil2))*ef)/5)*5;
+      if(kmS>ult.km+10 && kmS<km) kmSugF=kmS;
+      const sug=kmSugF?' Adicione uma parada por volta do <strong>km '+kmSugF+'</strong> (use "+ Adicionar parada").':' Adicione uma parada (use "+ Adicionar parada").';
+      avisoFinalF = simFixo.kwhFinal<0
+        ? '⚠ Não chega: a bateria acaba ~'+Math.max(1,Math.round(-simFixo.kwhFinal*ef))+' km antes do destino.'+sug
+        : '⚠ Chegada com ~'+Math.round(simFixo.socFinal)+'%, abaixo da margem de '+plMargem+'%.'+sug;
+    }
     if(idxFalha !== -1){
       al.className='alert a-warn';
       al.innerHTML='A carga não é suficiente para alcançar a <strong>Parada '+(idxFalha+1)+'</strong> (km '+simFixo.paradas[idxFalha].km+'). Verifique o SoC de partida ou as distâncias informadas.';
     } else if(!simFixo.valido){
       al.className='alert a-warn';
-      al.innerHTML='Mesmo recarregando ao máximo nas paradas informadas, a viagem não é viável com '+plMargem+'% de margem ao chegar. Considere reduzir a margem ou ajustar as paradas.';
+      al.innerHTML='Mesmo recarregando ao máximo nas paradas informadas, a viagem não é viável com '+plMargem+'% de margem ao chegar. '+(kmSugF?'Adicione uma parada por volta do <strong>km '+kmSugF+'</strong>.':'Adicione uma parada.');
     } else if(simFixo.totalKwhCarregado<0.5){
       al.className='alert a-ok';
       al.innerHTML='A carga atual é suficiente para os '+km+' km'+(chegLabelF?' ('+chegLabelF+')':'')+', mesmo passando pela'+(nParadasF>1?'s paradas informadas':' parada informada')+'. Chegada estimada com <strong>'+Math.round(Math.max(0,simFixo.socFinal))+'%</strong> de bateria.';
@@ -4203,7 +4214,7 @@ function calcPlan() {
     htmlF+=buildEtapa(
       simFixo.paradas.length+1, null, Math.round(Math.max(0,simFixo.socFinal)),
       Math.round(simFixo.segFinalKm), segFinalMin, null, null, true,
-      (orig&&dest)?orig+' → '+dest:'Chegada ao destino', '', null, km, km
+      'Chegada', simFixo.socFinal>=0?'SoC: '+Math.round(simFixo.socFinal)+'%':'', null, km, km, avisoFinalF
     );
     etapas.innerHTML=htmlF;
     return;
@@ -4318,7 +4329,7 @@ function calcPlan() {
 }
 
 function plLocal(id) { return (document.getElementById(id).value || '').trim().replace(/\s*[–—-]\s*[A-Za-z]{2}\s*$/, ''); }
-function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRecarga,isFinal,titulo,sub,kwEfetivo,kmAcumulado,kmTotalTrip){
+function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRecarga,isFinal,titulo,sub,kwEfetivo,kmAcumulado,kmTotalTrip,avisoFinal){
   if(titulo==='Partida'&&plLocal('pl-orig')) titulo='Partida — '+plLocal('pl-orig');
   if(titulo==='Chegada'&&plLocal('pl-dest')) titulo='Chegada — '+plLocal('pl-dest');
   const isPartida=n===0;
@@ -4351,7 +4362,8 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   } else if(!isPartida&&!isFinal&&!tempoRecarga&&socDepois===null) {
     // no charge needed at this stop — sub already has the message
   }
-  if(isFinal&&socDepois!==null){html+=`<div style="font-size:11px;color:var(--green-light);font-family:var(--mono);margin-top:4px">Chegada com ~${Math.max(0,socDepois)}% de bateria ✓</div>`;}
+  if(isFinal&&avisoFinal){html+=`<div style="font-size:11px;color:var(--warn);font-family:var(--mono);margin-top:4px">${avisoFinal}</div>`;}
+  else if(isFinal&&socDepois!==null){html+=`<div style="font-size:11px;color:var(--green-light);font-family:var(--mono);margin-top:4px">Chegada com ~${Math.max(0,socDepois)}% de bateria ✓</div>`;}
   if(isPartida&&orig&&dest){
     const pts=(plModoFixo&&ELET)?paradasFixas.map(q=>q.posto&&ELET.p.find(p=>p.id==q.posto.id)).filter(Boolean):[];
     const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(orig)+'&destination='+encodeURIComponent(dest)
