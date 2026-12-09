@@ -3927,7 +3927,7 @@ function setPlTipo(tipo, btn) {
   calcPlan();
 }
 
-const MAX_PARADAS_FIXAS = 3;
+const MAX_PARADAS_FIXAS = 8;   // o Google Maps (app) aceita até 9 pontos intermediários no link da rota
 
 function renderParadasFixasUI() {
   const container = document.getElementById('pl-paradas-fixas');
