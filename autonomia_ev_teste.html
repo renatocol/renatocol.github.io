@@ -3916,7 +3916,21 @@ let plTipo = 'dc';
 let plModoFixo = false;
 // Array de paradas fixas (até MAX_PARADAS_FIXAS), preenchido dinamicamente pela UI.
 let paradasFixas = [{tipo:'dc', km:null, kw:null}];
-let plAlcance = null;   // eficiência e SoC do último cálculo, para sugerir postos dentro da autonomia
+let plAlcance = null;
+// Novo trajeto (outra origem ou outro destino reconhecido na lista de municípios) → as paradas fixas do trajeto anterior são limpas
+let plRotaChave = null;
+function plRotaMudou() {
+  if (!MUN) return;
+  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  if (!o || !d) return;                       // ainda digitando: não mexe
+  const chave = o.k + '|' + o.uf + '>' + d.k + '|' + d.uf;
+  if (plRotaChave && chave !== plRotaChave && paradasFixas.some(q => q.km || q.posto)) {
+    paradasFixas = [{tipo:'dc', km:null, kw:null}];
+    renderParadasFixasUI();
+    showToast('Novo trajeto: as paradas fixas anteriores foram limpas.', 'ok', 3);
+  }
+  plRotaChave = chave;
+}   // eficiência e SoC do último cálculo, para sugerir postos dentro da autonomia
 
 function setPlTipo(tipo, btn) {
   plTipo = tipo;
@@ -4019,6 +4033,7 @@ function setPfTipo(idx, tipo, btn) {
 
 function calcPlan() {
   planAutoDesn();
+  plRotaMudou();
   if (MUN && !ELET && acharMun(document.getElementById('pl-orig').value) && acharMun(document.getElementById('pl-dest').value)) carregarElet().then(e => { if (e) calcPlan(); });
   if (document.getElementById('elet-body') && document.getElementById('elet-body').classList.contains('open')) eletRenderCorredor();
   const soc  = parseFloat(document.getElementById('pl-soc').value);
