@@ -3491,7 +3491,7 @@ function eletCorredorEntre(o, d, km, semOrigemKm, estreita, amplo) {
     // a estrada sai da origem e chega ao destino: perto das pontas a faixa estreita (até 12 km),
     // alargando até a largura total a 25% do caminho — evita postos "atrás" ou ao lado da origem
     const ponta = Math.min(Math.max(t, 0), Math.max(1 - t, 0));
-    const lim = amplo ? faixa + 30 : Math.max(12, faixa * Math.min(1, ponta / 0.25));
+    const lim = amplo ? faixa + 10 : Math.max(12, faixa * Math.min(1, ponta / 0.25));   // amplo: sem afunilar nas pontas, +10 km
     if (off <= lim) lista.push({ p, km: Math.max(0, Math.round(t * L * fator)), off });
   }
   lista.sort((a, b) => a.km - b.km);
@@ -3547,9 +3547,14 @@ function eletPertoDoKm(km) {
   const c = eletCorredor(); if (!c) return null;
   const l = c.lista.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
   if (l.length) return l;
-  // Nada a até 25 km: os mais próximos antes (até 80 km) e o mais próximo depois (até 50 km, exige mais bateria)
-  const antes = c.lista.filter(x => x.km < km && x.km >= km - 80).sort((a, b) => b.km - a.km).slice(0, 2);
-  const depois = c.lista.filter(x => x.km > km && x.km <= km + 50).sort((a, b) => a.km - b.km).slice(0, 1).map(x => ({ ...x, depois: true }));
+  // Nada a até 25 km no corredor normal: inclui o corredor amplo (sem afunilar, +30 km), com os postos marcados "fora"
+  const cA = eletCorredor(true), ids = new Set(c.lista.map(x => x.p.id));
+  const todos = c.lista.concat(cA ? cA.lista.filter(x => !ids.has(x.p.id)).map(x => ({ ...x, fora: true })) : []);
+  const perto = todos.filter(x => Math.abs(x.km - km) <= 25).sort((a, b) => Math.abs(a.km - km) - Math.abs(b.km - km)).slice(0, 3);
+  if (perto.length) { perto.sort((a, b) => a.km - b.km); perto.ampliado = true; return perto; }
+  // Ainda nada: os mais próximos antes (até 80 km) e o mais próximo depois (até 50 km, exige mais bateria)
+  const antes = todos.filter(x => x.km < km && x.km >= km - 80).sort((a, b) => b.km - a.km).slice(0, 2);
+  const depois = todos.filter(x => x.km > km && x.km <= km + 50).sort((a, b) => a.km - b.km).slice(0, 1).map(x => ({ ...x, depois: true }));
   const r = antes.reverse().concat(depois); r.ampliado = true;
   return r;
 }
@@ -3563,8 +3568,8 @@ function eletChipParada(km, marcavel) {
     ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
     : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
   if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. ${mapa} · <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
-  const cab = l.ampliado ? `⚡ Nenhum posto DC da base a até 25 km do km ${km}; os mais próximos (${mapa}):` : `⚡ Postos DC próximos (${mapa}):`;
-  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : ''} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
+  const cab = l.ampliado ? `⚡ Nenhum posto DC da base a até 25 km do km ${km} no caminho previsto; os mais próximos (${mapa}):` : `⚡ Postos DC próximos (${mapa}):`;
+  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : ''} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.cid && x.fora ? ' (' + escH(x.p.cid) + ')' : ''}${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''}${x.fora ? ` <span style="color:var(--warn)">· fora do caminho previsto: confira no mapa</span>` : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
 }
 // Mapa centrado no ponto estimado de uma parada (km desde a origem, sobre a linha reta)
 function eletMapaKm(km) {
