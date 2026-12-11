@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="59">
+<meta name="version" content="60">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -206,6 +206,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
 .toast-ok  { background: var(--bg2); border-color: var(--green);  color: var(--green-light); }
 .toast-info{ background: var(--bg2); border-color: var(--info);   color: var(--info); }
 .toast-err { background: var(--bg2); border-color: var(--danger); color: var(--danger); }
+.toast-warn{ background: var(--bg2); border-color: var(--warn);   color: var(--warn); }
 .status-bar { position: fixed; bottom: 0; left: 0; right: 0; background: var(--bg); border-top: 1px solid var(--border); backdrop-filter: blur(4px); padding: 6px 14px 10px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text3); font-family: var(--mono); z-index: 99; }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
 .status-dot.active { background: var(--green); animation: pulse 2s infinite; }
@@ -588,7 +589,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <div class="alert a-ok" id="calc-alert" style="margin-top:12px;margin-bottom:6px;font-weight:500"></div>
     <div style="font-size:12px;padding:8px 12px;border-radius:var(--radius);background:var(--info-bg);border-left:3px solid var(--info);color:var(--info);font-family:var(--mono);display:none" id="calib-notice">
-      Modelo calibrado com <span id="calib-n">0</span> viagens.
+      Modelo calibrado com <span id="calib-n">0</span> viagens.<span id="calib-perf"></span>
     </div>
   </div>
 
@@ -599,7 +600,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <span><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed var(--text3);margin-right:4px;vertical-align:middle"></span>Padrão</span>
       <span><span style="display:inline-block;width:18px;height:0;border-top:2px solid var(--green);margin-right:4px;vertical-align:middle"></span>Calibrado</span>
       <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--green-light);margin-right:4px;vertical-align:middle"></span>Estimativa atual</span>
-      <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d85a30;margin-right:4px;vertical-align:middle"></span>Viagens</span>
+      <span>Viagens: <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d85a30;margin:0 3px 0 4px;vertical-align:middle"></span>urbano <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#d9a441;margin:0 3px 0 4px;vertical-align:middle"></span>misto <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#4a90c2;margin:0 3px 0 4px;vertical-align:middle"></span>estrada</span>
     </div>
     <!-- inline model summary below chart -->
     <div id="calc-chart-summary" style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:8px;line-height:1.7"></div>
@@ -1013,6 +1014,11 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <p class="sl">Calibração do modelo</p>
       <div id="calib-txt" style="font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:10px;font-family:var(--mono)"></div>
       <div class="chart-wrap" id="chartCalibWrap" style="position:relative;width:100%;height:160px;overflow:hidden"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:8px">
+        <span><span style="display:inline-block;width:18px;height:0;border-top:1.5px dashed var(--text3);margin-right:4px;vertical-align:middle"></span>Padrão</span>
+        <span style="color:#d85a30">● urbano</span><span style="color:#d9a441">● misto</span><span style="color:#4a90c2">● estrada</span>
+        <span>linhas = curva calibrada de cada perfil; pontos = viagens</span>
+      </div>
     </div>
     <div class="panel">
       <p class="sl">Eficiência por viagem</p>
@@ -2074,14 +2080,24 @@ let trips    = JSON.parse(localStorage.getItem(SK.trips)||'[]');
 let cfg      = normCfg(JSON.parse(localStorage.getItem(SK.cfg)||'null'));
 let margin   = 10, plMargem = 20;
 let calcAcVal=0, calcTrafVal=0, logAcVal=0.8, logTrafVal=0;
-let calcOcup=1, calcTopo=0;
+let calcOcup=1, calcTopo=0, calcPerfil='urbano';
 let logOcupVal=1, logTopoVal=0;
 // Estado por trecho da Viagem ativa — independente do Registrar viagem
 let vaAcVal=0.8, vaTrafVal=0, vaOcupVal=1, vaTopoVal=0;
 let statsFilter = 'todos';
 let viagemAtiva = null;
 let vaPerfil = 'auto';
-let calibration = {active:false, scale:1};
+let calibration = {active:false, scale:1, porPerfil:{}};
+const PERFIS = ['urbano','misto','estrada'];
+const COR_PERFIL = {urbano:'#d85a30', misto:'#d9a441', estrada:'#4a90c2'};
+const NOME_PERFIL = {urbano:'Urbano', misto:'Misto', estrada:'Estrada'};
+// Sem perfil escolhido (modo Manual): perfil pela velocidade média
+function perfilDaVel(v) { return v < 36 ? 'urbano' : v < 50 ? 'misto' : 'estrada'; }
+// Fator do perfil (≥ 2 viagens nele); senão, o fator geral
+function calScale(perfil) {
+  const q = perfil && calibration.porPerfil[perfil];
+  return q && q.n >= 2 ? q.scale : calibration.scale;
+}
 let chartMode = 'bars', chartWindow = 15;
 let formRefMetric = 'inmetro'; // seleção temporária no formulário Veículo, antes de salvar
 
@@ -2176,27 +2192,36 @@ function tempF(t) {
   return 1 + (t-30)*0.008;
 }
 
-function calcC(v, t, ac, tr, cal, nOcup, topo) {
+function calcC(v, t, ac, tr, cal, nOcup, topo, perfil) {
   let r = (consumoBase(v, nOcup||1, topo||0) * tempF(t) + (v > 0 ? ac/v : 0)) * (1 + tr/100);
-  if(cal && calibration.active) r *= calibration.scale;
+  if(cal && calibration.active) r *= calScale(perfil || perfilDaVel(v));
   return Math.max(0.05, r);
 }
 
 function computeCalib() {
   if(trips.length < 2) { calibration.active = false; return; }
-  let s = 0;
-  let n = 0;
+  // Fator = média de (consumo real ÷ modelo) — geral e por perfil (urbano, misto, estrada).
+  // Um fator só misturava cidade (gasto parado, trechos curtos) com estrada e deixava a estrada pessimista.
+  let s = 0, n = 0; const pp = {};
   trips.forEach(t => {
-    const kp = tripKwhPlano(t); if (kp == null) return;   // viagens com desnível: compara só a parte "no plano"
+    const kp = tripKwhPlano(t); if (kp == null || !(t.km > 0)) return;   // viagens com desnível: compara só a parte "no plano"
     const real = kp / t.km;
-    const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false);
-    s += real / pred; n++;
+    const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false, t.ocup||1, t.topo||0);
+    const r = real / pred; s += r; n++;
+    if (PERFIS.includes(t.perfil)) { (pp[t.perfil] = pp[t.perfil] || {s:0, n:0}); pp[t.perfil].s += r; pp[t.perfil].n++; }
   });
   if(!n) { calibration.active = false; return; }
   calibration.scale = +(s / n).toFixed(4);
+  calibration.porPerfil = {};
+  for (const k in pp) calibration.porPerfil[k] = { scale: +(pp[k].s / pp[k].n).toFixed(4), n: pp[k].n };
   calibration.active = true;
 }
 
+function calibTexto() {
+  const f = x => x.toFixed(2) + '×';
+  const partes = PERFIS.map(k => { const q = calibration.porPerfil[k]; return NOME_PERFIL[k] + ' ' + (q && q.n >= 2 ? f(q.scale) + ' (' + q.n + ')' : '— (usa o geral)'); });
+  return 'Fatores por perfil (viagens): ' + partes.join(' · ') + ' · geral ' + f(calibration.scale) + ' (' + trips.length + ').';
+}
 function realAvgEf(arr) {
   if(!arr || !arr.length) return null;
   let tk=0, tw=0;
@@ -2659,7 +2684,8 @@ const acVals=[0,0.8,1.5,2], trafVals=[0,12,25,40];
 function applyProfile(k, btn) {
   document.querySelectorAll('#pane-calc .pb').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
-  if(!profiles[k]) return;
+  calcPerfil = k;
+  if(!profiles[k]) { updateCalc(); return; }
   const p = profiles[k];
   document.getElementById('sl-vel').value  = p.vel;
   document.getElementById('sl-soc').value  = p.soc;
@@ -2686,7 +2712,8 @@ function updateCalc() {
   const WLTP    = vehicle.wltp;
 
   const kwh = +(BATT * soc/100 * UTIL).toFixed(1);
-  const c   = calcC(vel, temp, calcAcVal, calcTrafVal, true, calcOcup, calcTopo);
+  const perfC = calcPerfil !== 'custom' ? calcPerfil : perfilDaVel(vel);
+  const c   = calcC(vel, temp, calcAcVal, calcTrafVal, true, calcOcup, calcTopo, perfC);
   const range = Math.round(kwh/c);
   const ef    = +(1/c).toFixed(2);
 
@@ -2745,11 +2772,13 @@ function updateCalc() {
   if(calibration.active) {
     cn.style.display = 'block';
     document.getElementById('calib-n').textContent = trips.length;
+    const q = calibration.porPerfil[perfC];
+    document.getElementById('calib-perf').textContent = q && q.n >= 2 ? ' Fator do perfil ' + NOME_PERFIL[perfC].toLowerCase() + ': ' + q.scale.toFixed(2) + '× (' + q.n + ' viagens).' : ' Fator geral: ' + calibration.scale.toFixed(2) + '×.';
   } else {
     cn.style.display = 'none';
   }
 
-  buildVelChart(vel, temp, calcAcVal, calcTrafVal, calcOcup, calcTopo);
+  buildVelChart(vel, temp, calcAcVal, calcTrafVal, calcOcup, calcTopo, perfC);
   updateModelExplain(); // updates chart summary + explain body if open
 }
 
@@ -2837,7 +2866,7 @@ function updateModelExplain() {
     : `o veículo configurado (Cd=${vehicle.cd.toFixed(3)}, área frontal ~${vehicle.aFrontal.toFixed(2)} m²)`;
 
   const calStr = calibration.active
-    ? `Fator de calibração atual: <strong style="color:var(--green-light)">${calibration.scale.toFixed(3)}×</strong> — consumo real ${Math.abs(((calibration.scale-1)*100)).toFixed(1)}% ${calibration.scale>1?'acima':'abaixo'} do padrão (${trips.length} ${trips.length===1?'viagem':'viagens'}).`
+    ? `<span style="color:var(--green-light)">${calibTexto()}</span>`
     : `A calibração ficará ativa após o registro de ao menos 2 viagens.`;
 
   el.innerHTML = `
@@ -2858,26 +2887,26 @@ function updateModelExplain() {
       </div>
       <div style="margin-bottom:6px;color:var(--text3)">
         <em>Curva padrão (tracejada)</em> — modelo teórico sem ajuste<br>
-        <em>Curva calibrada (contínua)</em> — ajustada pelo fator calculado a partir das suas viagens reais; quanto mais registros, mais precisa<br>
-        <em>Pontos laranjas</em> — eficiência observada em cada viagem, plotada na velocidade média do trecho
+        <em>Curva calibrada (contínua)</em> — ajustada pelo fator do perfil selecionado (urbano, misto ou estrada; no modo Manual, pelo perfil correspondente à velocidade), calculado com as suas viagens reais<br>
+        <em>Pontos</em> — consumo observado em cada viagem (laranja urbano, amarelo misto, azul estrada), na velocidade média do trecho
       </div>
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px;color:var(--text3)">
-        A calibração funciona como um fator de escala global: se seus dados reais mostram consumo sistematicamente menor ou maior que o modelo padrão, o fator corrige a curva inteira proporcionalmente.<br><br>
+        A calibração é um fator de escala por perfil: na cidade pesam o gasto com o carro parado (ar-condicionado em paradas), o anda-e-para e trechos curtos; na estrada, quase só a física. Por isso cada perfil tem o seu fator. Com menos de 2 viagens em um perfil, vale o fator geral.<br><br>
         ${calStr}
       </div>
     </div>
   `;
 }
 
-function buildVelChart(cv, ct, ca, ctr, nOcup, topo) {
+function buildVelChart(cv, ct, ca, ctr, nOcup, topo, perf) {
   const isLight = document.body.classList.contains('light');
   const base=[], cal=[];
   for(let v=10;v<=130;v+=5){
     base.push(calcC(v,ct,ca,ctr,false,nOcup||1,topo||0));
-    cal.push(calcC(v,ct,ca,ctr,true,nOcup||1,topo||0));
+    cal.push(calcC(v,ct,ca,ctr,true,nOcup||1,topo||0,perf));
   }
-  const curC   = calcC(cv,ct,ca,ctr,true,nOcup||1,topo||0);
-  const realPts = trips.map(t=>({x:t.vel||90, y:tripKwh(t)/t.km, color:'#d85a30'}));
+  const curC   = calcC(cv,ct,ca,ctr,true,nOcup||1,topo||0,perf);
+  const realPts = trips.map(t=>({x:t.vel||90, y:tripKwh(t)/t.km, color:COR_PERFIL[t.perfil]||'#d85a30'}));
   const bC=isLight?'#b8c9b5':'#3d5a3a', cC=isLight?'#1a8a63':'#1d9e75', dC=isLight?'#156e4f':'#2dc98f';
   svgChart('chartVelWrap',180,[{data:base,color:bC,w:1,dash:true},{data:cal,color:cC,w:1.5}],realPts,{x:cv,y:curC,color:dC});
 }
@@ -3764,7 +3793,7 @@ function renderStats() {
   }).join('');
 
   const cd=document.getElementById('calib-txt');
-  if(calibration.active){const p=((calibration.scale-1)*100).toFixed(1),d=calibration.scale>1?'acima':'abaixo';cd.textContent=`Fator: ${calibration.scale.toFixed(3)}× — consumo real ${Math.abs(p)}% ${d} do padrão (${trips.length} viagens).`;}
+  if(calibration.active){cd.textContent=calibTexto();}
   else cd.textContent='Registre ao menos 2 viagens para ativar a calibração. ('+trips.length+'/2)';
   buildCalibChart();
   drawEfViagemChart();
@@ -3811,10 +3840,11 @@ function renderStats() {
 function buildCalibChart() {
   const isLight=document.body.classList.contains('light');
   const base=[],cal=[];
-  for(let v=10;v<=130;v+=5){base.push(calcC(v,25,0.8,0,false,1,0));cal.push(calcC(v,25,0.8,0,true,1,0));}
-  const realPts=trips.map(t=>({x:t.vel||90,y:tripKwh(t)/t.km,color:'#d85a30'}));
-  const bC=isLight?'#b8c9b5':'#3d5a3a', cC=isLight?'#1a8a63':'#1d9e75';
-  svgChart('chartCalibWrap',160,[{data:base,color:bC,w:1,dash:true},{data:cal,color:cC,w:2}],realPts,null);
+  const curvas={urbano:[],misto:[],estrada:[]};
+  for(let v=10;v<=130;v+=5){base.push(calcC(v,25,0.8,0,false,1,0));PERFIS.forEach(k=>curvas[k].push(calcC(v,25,0.8,0,true,1,0,k)));}
+  const realPts=trips.map(t=>({x:t.vel||90,y:tripKwh(t)/t.km,color:COR_PERFIL[t.perfil]||'#d85a30'}));
+  const bC=isLight?'#b8c9b5':'#3d5a3a';
+  svgChart('chartCalibWrap',160,[{data:base,color:bC,w:1,dash:true}].concat(PERFIS.map(k=>({data:curvas[k],color:COR_PERFIL[k],w:1.5}))),realPts,null);
 }
 
 // ─── EF CHARTS ────────────────────────────────────────────────────────────────
@@ -3972,7 +4002,8 @@ const MAX_PARADAS_FIXAS = 8;   // o Google Maps (app) aceita até 9 pontos inter
 
 function renderParadasFixasUI() {
   const container = document.getElementById('pl-paradas-fixas');
-  let html = '';
+  let html = `<button type="button" class="btn btn-green" style="width:100%;margin-bottom:4px" onclick="sugerirParadas()">⚡ Sugerir paradas em postos</button>
+    <div class="fhint" style="margin-bottom:10px">Preenche as paradas com postos DC da base ao longo do caminho: em cada trecho, o posto mais distante que a bateria alcança com a margem e uma folga, de preferência com 50 kW ou mais. Confira cada posto no mapa e use "trocar" se quiser outro.</div>`;
   paradasFixas.forEach((p, i) => {
     const kmVal = (p.km!=null && !isNaN(p.km)) ? p.km : '';
     const kwVal = (p.kw!=null && !isNaN(p.kw)) ? p.kw : '';
@@ -4015,6 +4046,43 @@ function renderParadasFixasUI() {
     html += `<div class="fhint" style="text-align:center">Máximo de ${MAX_PARADAS_FIXAS} paradas fixas.</div>`;
   }
   container.innerHTML = html;
+}
+
+// Sugestão automática de paradas: algoritmo guloso sobre o corredor de postos.
+// Do ponto atual, o posto mais distante alcançável com a margem + folga (o km dos postos é aproximado);
+// prefere ≥ 50 kW, salvo se isso custar mais de 60 km de trecho; recarrega só o necessário (até 95%).
+const SUG_FOLGA_KM = 15;
+function sugerirParadas() {
+  Promise.all([carregarElet(), carregarMun()]).then(() => {
+    calcPlan();
+    const c = eletCorredor(), km = parseFloat(document.getElementById('pl-km').value);
+    if (!ELET || !c || !plAlcance || !(km > 0)) {
+      showToast('Escolha origem e destino na lista de municípios ("Cidade – UF") e informe a distância total.', 'warn', 5); return;
+    }
+    const { ef, soc, kwhUtil } = plAlcance, marg = plMargem / 100 * kwhUtil, kmax = 0.95 * kwhUtil;
+    let pos = 0, kwh = soc / 100 * kwhUtil, vao = null; const esc = [];
+    while (esc.length < MAX_PARADAS_FIXAS) {
+      if ((km - pos) / ef + marg <= kwh) break;                       // daqui já chega ao destino
+      const alc = (kwh - marg) * ef - SUG_FOLGA_KM;
+      const cand = c.lista.filter(x => x.km > pos + 10 && x.km <= pos + alc && x.km < km - 10);
+      if (!cand.length) { vao = pos; break; }
+      const maisLonge = l => l.reduce((m, y) => y.km > m.km ? y : m);
+      const todos = maisLonge(cand), rapidos = cand.filter(x => (x.p.kw || 0) >= 50);
+      const r = rapidos.length ? maisLonge(rapidos) : null;
+      const x = r && r.km >= todos.km - 60 ? r : todos;
+      kwh -= (x.km - pos) / ef;
+      kwh = Math.max(kwh, Math.min(kmax, (km - x.km) / ef + marg));  // recarga para o resto (até 95%)
+      esc.push(x); pos = x.km;
+    }
+    if (!esc.length && vao == null) { showToast('Não precisa parar: a bateria chega ao destino com a margem de ' + plMargem + '%.', 'ok', 5); return; }
+    paradasFixas = esc.length ? esc.map((x, i) => ({
+      tipo: 'dc', km: Math.round(x.km - (i ? esc[i - 1].km : 0)), kw: x.p.kw || null,
+      posto: { id: x.p.id, nome: x.p.nome, cid: x.p.cid, uf: x.p.uf }, alt: altPerto(x.p.lat, x.p.lon)
+    })) : [{ tipo: 'dc', km: null, kw: null }];
+    renderParadasFixasUI(); calcPlan();
+    if (vao != null) showToast('Não há posto DC da base ao alcance depois do km ' + Math.round(vao) + '. Com os postos conhecidos o trecho não fecha: confira no mapa.', 'warn', 7);
+    else showToast(esc.length + (esc.length > 1 ? ' paradas sugeridas' : ' parada sugerida') + '. Confira os postos e use "trocar" se quiser outro.', 'ok', 5);
+  });
 }
 
 function addParadaFixa() {
@@ -4080,7 +4148,7 @@ function calcPlan() {
     efBase=tk/tw;
   } else {
     const vRef=perf==='estrada'?95:perf==='misto'?60:35;
-    const cRef=calcC(vRef,25,0.8,perf==='urbano'?25:perf==='misto'?12:0,true,1,0);
+    const cRef=calcC(vRef,25,0.8,perf==='urbano'?25:perf==='misto'?12:0,true,1,0,perf);
     efBase=1/cRef;
   }
   // Apply occupant and topography correction factors
