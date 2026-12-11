@@ -3455,7 +3455,7 @@ function eletCorredor() {
   // Com cidade de passagem: dois corredores (origem → passagem → destino), km contado ao longo das duas pernas
   const L1 = distKm(o.lat, o.lon, v.lat, v.lon), L2 = distKm(v.lat, v.lon, d.lat, d.lon), L = L1 + L2;
   const fator = (!isNaN(km) && km / L >= 1 && km / L <= 2.5) ? km / L : 1.15;
-  const c1 = eletCorredorEntre(o, v, L1 * fator, 20), c2 = eletCorredorEntre(v, d, L2 * fator, 0);
+  const c1 = eletCorredorEntre(o, v, L1 * fator, 20, true), c2 = eletCorredorEntre(v, d, L2 * fator, 0, true);
   if (!c1 || !c2) return eletCorredorEntre(o, d, km, 20);
   const kmVia = Math.round(L1 * fator), vistos = new Set(), lista = [];
   for (const x of c1.lista.concat(c2.lista.map(y => ({ ...y, km: y.km + kmVia })))) { if (!vistos.has(x.p.id)) { vistos.add(x.p.id); lista.push(x); } }
@@ -3470,7 +3470,7 @@ function corPonto(c, k) {
   return k <= c.kmVia ? lerp(c.o, c.via, Math.max(0, k) / c.kmVia) : lerp(c.via, c.d, Math.min(1, (k - c.kmVia) / (tot - c.kmVia)));
 }
 // Postos DC entre dois pontos {lat, lon}, na ordem do caminho. km = distância por estrada, se conhecida.
-function eletCorredorEntre(o, d, km, semOrigemKm) {
+function eletCorredorEntre(o, d, km, semOrigemKm, estreita) {
   if (!ELET || !o || !d || (o.lat === d.lat && o.lon === d.lon)) return null;
   const cos = Math.cos((o.lat + d.lat) / 2 * Math.PI / 180), X = lon => lon * 111.32 * cos, Y = lat => lat * 110.57;
   const dx = X(d.lon) - X(o.lon), dy = Y(d.lat) - Y(o.lat), L2 = dx * dx + dy * dy, L = Math.sqrt(L2);
@@ -3478,7 +3478,10 @@ function eletCorredorEntre(o, d, km, semOrigemKm) {
   // faixa: cresce com a distância e com a sinuosidade (estrada muito maior que a linha reta se afasta mais dela).
   // Se o caminho fosse dois retos passando a h km da linha, km = 2·√((L/2)² + h²) → h = (L/2)·√(fator² − 1)
   const h = L / 2 * Math.sqrt(Math.max(0, fator * fator - 1));
-  const faixa = Math.round(Math.min(60, Math.max(ELET_FAIXA_KM, 0.10 * L, 0.6 * h)));
+  // Pernas com cidade de passagem: o caminho já está mais bem descrito, então a faixa é mais estreita
+  // (evita postos da estrada paralela, ex.: Anhanguera quando se passa por Araraquara)
+  const faixa = estreita ? Math.round(Math.min(60, Math.max(20, 0.12 * L, 0.35 * h)))
+                         : Math.round(Math.min(60, Math.max(ELET_FAIXA_KM, 0.10 * L, 0.6 * h)));
   const lista = [];
   for (const p of ELET.p) {
     const px = X(p.lon) - X(o.lon), py = Y(p.lat) - Y(o.lat), t = (px * dx + py * dy) / L2;
@@ -4033,7 +4036,7 @@ const MAX_PARADAS_FIXAS = 8;   // o Google Maps (app) aceita até 9 pontos inter
 function renderParadasFixasUI() {
   const container = document.getElementById('pl-paradas-fixas');
   let html = `<button type="button" class="btn btn-green" style="width:100%;margin-bottom:4px" onclick="sugerirParadas()">⚡ Sugerir paradas em postos</button>
-    <div class="fhint" style="margin-bottom:10px">Preenche as paradas com postos DC da base ao longo do caminho: em cada trecho, o posto mais distante que a bateria alcança com a margem e uma folga (15 km ou 10% do trecho), de preferência com 50 kW ou mais. Se houver mais de um caminho, informe "Passando por". Confira cada posto no mapa e use "trocar" se quiser outro.</div>`;
+    <div class="fhint" style="margin-bottom:10px">Preenche as paradas com postos DC da base ao longo do caminho: o menor número de paradas, com trechos equilibrados, sempre ao alcance da bateria com a margem e uma folga (15 km ou 10% do trecho), de preferência com 50 kW ou mais. Se houver mais de um caminho, informe "Passando por". Confira cada posto no mapa e use "trocar" se quiser outro.</div>`;
   paradasFixas.forEach((p, i) => {
     const kmVal = (p.km!=null && !isNaN(p.km)) ? p.km : '';
     const kwVal = (p.kw!=null && !isNaN(p.kw)) ? p.kw : '';
@@ -4078,7 +4081,7 @@ function renderParadasFixasUI() {
   container.innerHTML = html;
 }
 
-// Sugestão automática de paradas: algoritmo guloso sobre o corredor de postos.
+// Sugestão automática de paradas: o guloso acha o número mínimo de paradas; depois elas são equilibradas (ver sugerirParadas).
 // Do ponto atual, o posto mais distante alcançável com a margem + folga de 15 km ou 10% do trecho (o km dos postos é aproximado);
 // prefere ≥ 50 kW, salvo se isso custar mais de 60 km de trecho; recarrega só o necessário (até 95%).
 const SUG_FOLGA_KM = 15, SUG_FOLGA_FRAC = 0.10;   // folga: 15 km ou 10% do alcance do trecho, o que for maior
@@ -4090,19 +4093,37 @@ function sugerirParadas() {
       showToast('Escolha origem e destino na lista de municípios ("Cidade – UF") e informe a distância total.', 'warn', 5); return;
     }
     const { ef, soc, kwhUtil } = plAlcance, marg = plMargem / 100 * kwhUtil, kmax = 0.95 * kwhUtil;
-    let pos = 0, kwh = soc / 100 * kwhUtil, vao = null; const esc = [];
-    while (esc.length < MAX_PARADAS_FIXAS) {
-      if ((km - pos) / ef + marg <= kwh) break;                       // daqui já chega ao destino
-      const alc0 = (kwh - marg) * ef, alc = alc0 - Math.max(SUG_FOLGA_KM, SUG_FOLGA_FRAC * alc0);
-      const cand = c.lista.filter(x => x.km > pos + 10 && x.km <= pos + alc && x.km < km - 10);
-      if (!cand.length) { vao = pos; break; }
-      const maisLonge = l => l.reduce((m, y) => y.km > m.km ? y : m);
-      const todos = maisLonge(cand), rapidos = cand.filter(x => (x.p.kw || 0) >= 50);
-      const r = rapidos.length ? maisLonge(rapidos) : null;
-      const x = r && r.km >= todos.km - 60 ? r : todos;
-      kwh -= (x.km - pos) / ef;
-      kwh = Math.max(kwh, Math.min(kmax, (km - x.km) / ef + marg));  // recarga para o resto (até 95%)
-      esc.push(x); pos = x.km;
+    const chega = (pos, kwh) => (km - pos) / ef + marg <= kwh;
+    const alcance = kwh => { const a0 = (kwh - marg) * ef; return a0 - Math.max(SUG_FOLGA_KM, SUG_FOLGA_FRAC * a0); };
+    const candDe = (pos, kwh) => c.lista.filter(x => x.km > pos + 10 && x.km <= pos + alcance(kwh) && x.km < km - 10);
+    const maisLonge = l => l.reduce((m, y) => y.km > m.km ? y : m);
+    const escolheLonge = cand => { const t = maisLonge(cand), r = cand.filter(x => (x.p.kw || 0) >= 50); const rl = r.length ? maisLonge(r) : null; return rl && rl.km >= t.km - 60 ? rl : t; };
+    // Guloso (o mais distante a cada trecho): dá o número mínimo de paradas, ou o vão sem posto
+    function guloso(pos, kwh, max) {
+      const esc = []; let vao = null;
+      while (esc.length < max) {
+        if (chega(pos, kwh)) break;
+        const cand = candDe(pos, kwh); if (!cand.length) { vao = pos; break; }
+        const x = escolheLonge(cand); kwh = kmax; esc.push(x); pos = x.km;
+      }
+      return { esc, vao, ok: vao == null && chega(pos, kwh) };
+    }
+    const g = guloso(0, soc / 100 * kwhUtil, MAX_PARADAS_FIXAS);
+    let esc = g.esc, vao = g.vao;
+    if (g.ok && esc.length) {
+      // Equilibrado: com o mesmo número de paradas, cada uma perto do ponto que divide o restante em partes iguais
+      // (como o plano automático), entre os postos que ainda deixam o resto da viagem fechar; prefere ≥ 50 kW.
+      const N = esc.length, eq = []; let pos = 0, kwh = soc / 100 * kwhUtil;
+      for (let i = 0; i < N; i++) {
+        const resta = N - i, alvo = pos + (km - pos) / (resta + 1);
+        const viaveis = candDe(pos, kwh).filter(x => { const r = guloso(x.km, kmax, resta - 1); return r.ok && r.esc.length <= resta - 1; });
+        if (!viaveis.length) { eq.length = 0; break; }
+        const perto = l => l.reduce((m, y) => Math.abs(y.km - alvo) < Math.abs(m.km - alvo) ? y : m);
+        const todos = perto(viaveis), rap = viaveis.filter(x => (x.p.kw || 0) >= 50), r = rap.length ? perto(rap) : null;
+        const x = r && Math.abs(r.km - alvo) <= Math.abs(todos.km - alvo) + 30 ? r : todos;
+        eq.push(x); kwh = kmax; pos = x.km;
+      }
+      if (eq.length === N) esc = eq;
     }
     if (!esc.length && vao == null) { showToast('Não precisa parar: a bateria chega ao destino com a margem de ' + plMargem + '%.', 'ok', 5); return; }
     paradasFixas = esc.length ? esc.map((x, i) => ({
