@@ -3563,7 +3563,7 @@ function eletChipParada(km, marcavel) {
   const l = eletPertoDoKm(km), c = eletCorredor();
   if (!l) return `<div style="margin-top:6px"><a onclick="eletIrPainel()" class="elet-chip">⚡ Procurar postos DC</a></div>`;
   const mapa = `<a onclick="eletMapaKm(${km})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver no mapa</a>`;
-  if (marcavel) plKmsRender.push(km);
+  if (marcavel) { plKmsRender.push(km); if (l.ampliado) plKmsLonge.push(km); }
   const usar = x => !marcavel ? '' : plMarcados[km] == x.p.id
     ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
     : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
@@ -4002,7 +4002,7 @@ let plAlcance = null;
 // Novo trajeto (outra origem ou outro destino reconhecido na lista de municípios) → as paradas fixas do trajeto anterior são limpas
 let plRotaChave = null;
 // Postos marcados com "usar" nas paradas do plano automático (km da parada → id do posto), só para o link do Google Maps
-let plMarcados = {}, plKmsRender = [];
+let plMarcados = {}, plKmsRender = [], plKmsLonge = [];
 function plMarcar(km, id) { if (plMarcados[km] == id) delete plMarcados[km]; else plMarcados[km] = id; calcPlan(); }
 function plUrlRota(orig, dest, pts) {
   const vm = plViaMun();
@@ -4011,6 +4011,19 @@ function plUrlRota(orig, dest, pts) {
     + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(p => p.lat + ',' + p.lon).join('|')) : '');
 }
 // Depois de montar o roteiro automático: descarta marcações de paradas que não existem mais e atualiza o link
+// Plano automático com parada longe de postos conhecidos: aviso no topo do roteiro e atalho para o plano com postos reais
+function plAvisoLonge() {
+  if (!plKmsLonge.length) return '';
+  const ns = plKmsLonge.map(k => plKmsRender.indexOf(k) + 1).filter(n => n > 0);
+  const quais = ns.length > 1 ? 'As paradas ' + ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] + ' ficam' : 'A parada ' + ns[0] + ' fica';
+  return `<div class="alert a-warn" style="margin-bottom:14px">⚠ ${quais} longe de postos conhecidos. Este plano divide a viagem em trechos iguais; para um plano com postos reais e folga, use "Já sei onde vou parar" → "Sugerir paradas em postos".
+    <div style="margin-top:8px"><button type="button" class="btn btn-green" onclick="planejarComPostos()">⚡ Planejar com postos reais</button></div></div>`;
+}
+function planejarComPostos() {
+  const cb = document.getElementById('pl-modo-fixo'); cb.checked = true; togglePlModoFixo();
+  sugerirParadas();
+  setTimeout(() => { const e = document.getElementById('pl-paradas-fixas'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300);
+}
 function plAtualizaRota() {
   for (const k of Object.keys(plMarcados)) if (!plKmsRender.includes(+k)) delete plMarcados[k];
   const a = document.getElementById('pl-rota-gm'); if (!a || !ELET) return;
@@ -4198,7 +4211,7 @@ function setPfTipo(idx, tipo, btn) {
 function calcPlan() {
   planAutoDesn();
   plRotaMudou();
-  plKmsRender = [];
+  plKmsRender = []; plKmsLonge = [];
   if (MUN && !ELET && acharMun(document.getElementById('pl-orig').value) && acharMun(document.getElementById('pl-dest').value)) carregarElet().then(e => { if (e) calcPlan(); });
   if (document.getElementById('elet-body') && document.getElementById('elet-body').classList.contains('open')) eletRenderCorredor();
   const soc  = parseFloat(document.getElementById('pl-soc').value);
@@ -4510,7 +4523,7 @@ function calcPlan() {
       Math.round(segKm), Math.round(hTrechoReal*60),
       null, null, true, 'Chegada', 'SoC: '+socChegFinal+'%'
     );
-    etapas.innerHTML = html;
+    etapas.innerHTML = plAvisoLonge() + html;
     plAtualizaRota();
   }
 }
