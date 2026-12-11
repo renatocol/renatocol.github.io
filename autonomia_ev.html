@@ -1244,6 +1244,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <div class="fg"><label>Local de partida</label><input type="text" id="pl-orig" placeholder="ex: São Paulo – SP" autocomplete="off" onfocus="carregarMun()" oninput="calcPlan();sugMun(this)"><p class="fhint" id="pl-orig-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
       <div class="fg"><label>Destino</label><input type="text" id="pl-dest" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="calcPlan();sugMun(this)"><p class="fhint" id="pl-dest-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
     </div>
+    <div class="fg" style="margin-bottom:10px"><label>Passando por (opcional)</label><input type="text" id="pl-via" placeholder="ex: Araraquara – SP" autocomplete="off" onfocus="carregarMun()" oninput="calcPlan();sugMun(this)"><p class="fhint" id="pl-via-rec" style="margin:3px 0 0">Uma cidade do caminho que você vai fazer, quando há mais de uma rota (ex.: Washington Luís × Anhanguera). Os postos e as paradas sugeridas passam a seguir por ela.</p></div>
     <div class="g2">
       <div class="fg"><label>SoC atual (%)</label><input type="number" id="pl-soc" min="1" max="100" placeholder="ex: 85" oninput="calcPlan()"></div>
       <div class="fg"><label>Distância total (km) — via Google Maps</label><input type="number" id="pl-km" min="1" step="1" placeholder="ex: 92" oninput="calcPlan()"></div>
@@ -3423,6 +3424,10 @@ function planAutoDesn() {
   if (!el || !info) return;
   if (!MUN) { carregarMun().then(m => { if (m) calcPlan(); }); return; }
   const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  { const ve = document.getElementById('pl-via-rec'), vv = document.getElementById('pl-via'), vm = plViaMun();
+    if (ve) { if (vm) { ve.style.color = 'var(--green-light)'; ve.textContent = '✓ via ' + rotMun(vm) + ' — postos e paradas seguem por ela'; }
+      else if (vv && vv.value.trim()) { ve.style.color = ''; ve.textContent = 'Escolha a cidade na lista ("Cidade – UF").'; }
+      else { ve.style.color = ''; ve.textContent = 'Uma cidade do caminho que você vai fazer, quando há mais de uma rota (ex.: Washington Luís × Anhanguera). Os postos e as paradas sugeridas passam a seguir por ela.'; } } }
   [['pl-orig-rec', o], ['pl-dest-rec', d]].forEach(([id, m]) => { const e = document.getElementById(id); if (e) e.textContent = m ? `✓ ${rotMun(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : ''; });
   if (plDesnManual) { info.innerHTML = (o && d && o.alt != null && d.alt != null) ? `Altitudes (IBGE): ${escH(o.n)} ${o.alt} m → ${escH(d.n)} ${d.alt} m. <a onclick="plDesnAuto()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar ${d.alt - o.alt > 0 ? '+' : ''}${d.alt - o.alt} m</a>` : ''; return; }
   if (o && d && o.alt != null && d.alt != null) {
@@ -3436,10 +3441,33 @@ function planAutoDesn() {
 function plDesnAuto() { plDesnManual = false; calcPlan(); }
 
 // ── Corredor: postos DC a até 25 km da linha reta origem → destino, na ordem do caminho ──
+function plViaMun() {
+  const e = document.getElementById('pl-via'); if (!MUN || !e || !e.value.trim()) return null;
+  const v = acharMun(e.value), o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  if (!v || (o && v.k === o.k && v.uf === o.uf) || (d && v.k === d.k && v.uf === d.uf)) return null;
+  return v;
+}
 function eletCorredor() {
   if (!MUN || !ELET) return null;
   const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
-  return eletCorredorEntre(o, d, parseFloat(document.getElementById('pl-km').value), 20);
+  const km = parseFloat(document.getElementById('pl-km').value), v = plViaMun();
+  if (!v || !o || !d) return eletCorredorEntre(o, d, km, 20);
+  // Com cidade de passagem: dois corredores (origem → passagem → destino), km contado ao longo das duas pernas
+  const L1 = distKm(o.lat, o.lon, v.lat, v.lon), L2 = distKm(v.lat, v.lon, d.lat, d.lon), L = L1 + L2;
+  const fator = (!isNaN(km) && km / L >= 1 && km / L <= 2.5) ? km / L : 1.15;
+  const c1 = eletCorredorEntre(o, v, L1 * fator, 20), c2 = eletCorredorEntre(v, d, L2 * fator, 0);
+  if (!c1 || !c2) return eletCorredorEntre(o, d, km, 20);
+  const kmVia = Math.round(L1 * fator), vistos = new Set(), lista = [];
+  for (const x of c1.lista.concat(c2.lista.map(y => ({ ...y, km: y.km + kmVia })))) { if (!vistos.has(x.p.id)) { vistos.add(x.p.id); lista.push(x); } }
+  lista.sort((a, b) => a.km - b.km);
+  return { o, d, via: v, kmVia, lista, faixa: Math.max(c1.faixa, c2.faixa), fator, L, aprox: fator === 1.15 };
+}
+// Ponto (lat, lon) no km k do caminho do corredor (linha reta, ou as duas pernas com a cidade de passagem)
+function corPonto(c, k) {
+  const tot = c.L * c.fator, f = Math.max(0, Math.min(1, k / tot));
+  const lerp = (a, b, t) => ({ lat: a.lat + (b.lat - a.lat) * t, lon: a.lon + (b.lon - a.lon) * t });
+  if (!c.via) return lerp(c.o, c.d, f);
+  return k <= c.kmVia ? lerp(c.o, c.via, Math.max(0, k) / c.kmVia) : lerp(c.via, c.d, Math.min(1, (k - c.kmVia) / (tot - c.kmVia)));
 }
 // Postos DC entre dois pontos {lat, lon}, na ordem do caminho. km = distância por estrada, se conhecida.
 function eletCorredorEntre(o, d, km, semOrigemKm) {
@@ -3499,15 +3527,15 @@ function eletRenderCorredor() {
   }
   const c = eletCorredor();
   if (c && eletModoPerto) {
-    el.innerHTML = `<p class="fhint" style="margin:0 0 10px">Postos do caminho do plano (${escH(c.o.n)} → ${escH(c.d.n)}): <a onclick="eletModoPerto=false;eletRenderCorredor()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">mostrar ${c.lista.length}</a></p>`;
+    el.innerHTML = `<p class="fhint" style="margin:0 0 10px">Postos do caminho do plano (${escH(c.o.n)} → ${c.via ? escH(c.via.n) + ' → ' : ''}${escH(c.d.n)}): <a onclick="eletModoPerto=false;eletRenderCorredor()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">mostrar ${c.lista.length}</a></p>`;
     return;
   }
   if (!c) {
     el.innerHTML = MUN && ELET ? '<p class="fhint" style="margin:0 0 10px">Com origem e destino escolhidos na lista ("Cidade – UF"), os postos DC do caminho aparecem aqui.</p>' : '';
     return;
   }
-  el.innerHTML = `<p class="sl" style="margin-bottom:4px">No caminho: ${escH(c.o.n)} → ${escH(c.d.n)}</p>
-    <p class="fhint" style="margin:0 0 6px">${c.lista.length} posto${c.lista.length === 1 ? '' : 's'} DC numa faixa de ${c.faixa} km em torno da linha reta, na ordem do caminho (sem os da cidade de origem). Km aproximado desde a origem${c.aprox ? ' — informe a distância para melhorar' : ''}.</p>
+  el.innerHTML = `<p class="sl" style="margin-bottom:4px">No caminho: ${escH(c.o.n)} → ${c.via ? escH(c.via.n) + ' → ' : ''}${escH(c.d.n)}</p>
+    <p class="fhint" style="margin:0 0 6px">${c.lista.length} posto${c.lista.length === 1 ? '' : 's'} DC numa faixa de ${c.faixa} km em torno ${c.via ? 'das linhas retas passando por ' + escH(c.via.n) : 'da linha reta'}, na ordem do caminho (sem os da cidade de origem). Km aproximado desde a origem${c.aprox ? ' — informe a distância para melhorar' : ''}.</p>
     ${eletGruposHtml(c) || '<p class="fhint">Nenhum posto DC da base nessa faixa.</p>'}
     <div style="border-top:1px solid var(--border);margin:10px 0"></div>`;
 }
@@ -3538,8 +3566,8 @@ function eletChipParada(km, marcavel) {
 // Mapa centrado no ponto estimado de uma parada (km desde a origem, sobre a linha reta)
 function eletMapaKm(km) {
   const c = eletCorredor(); if (!c) return eletMapa();
-  const f = Math.max(0, Math.min(1, km / (c.L * c.fator)));
-  eletMapa(null, c.o.lat + (c.d.lat - c.o.lat) * f, c.o.lon + (c.d.lon - c.o.lon) * f);
+  const pt = corPonto(c, km);
+  eletMapa(null, pt.lat, pt.lon);
 }
 
 // ── Busca e "perto de mim" ──
@@ -3618,7 +3646,7 @@ function eletMapa(id, latP, lonP) {
   if (pId) { lat = pId.lat; lon = pId.lon; }                                              // o próprio posto
   else if (id) { lat = null; }                                                            // só o id
   else if (latP != null) { lat = latP; lon = lonP; }
-  else if (c) { lat = (c.o.lat + c.d.lat) / 2; lon = (c.o.lon + c.d.lon) / 2; }           // meio do trajeto
+  else if (c) { const pt = corPonto(c, c.L * c.fator / 2); lat = pt.lat; lon = pt.lon; }   // meio do trajeto
   else if (eletPos) { const m = munPerto(eletPos.lat, eletPos.lon); if (m) { lat = m.lat; lon = m.lon; } }   // sede mais próxima
   else { const o = MUN && acharMun(document.getElementById('pl-orig').value); if (o) { lat = o.lat; lon = o.lon; } }
   const qs = 'mode=embedded&languagecode=pt' + (id ? '&id=' + id : '') + (lat != null ? `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` : '');
@@ -3964,6 +3992,8 @@ let plRotaChave = null;
 let plMarcados = {}, plKmsRender = [];
 function plMarcar(km, id) { if (plMarcados[km] == id) delete plMarcados[km]; else plMarcados[km] = id; calcPlan(); }
 function plUrlRota(orig, dest, pts) {
+  const vm = plViaMun();
+  if (!pts.length && vm) pts = [{ lat: vm.lat, lon: vm.lon }];   // sem posto marcado: passa pela cidade escolhida
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(orig) + '&destination=' + encodeURIComponent(dest)
     + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(p => p.lat + ',' + p.lon).join('|')) : '');
 }
@@ -3979,7 +4009,7 @@ function plRotaMudou() {
   if (!MUN) return;
   const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
   if (!o || !d) return;                       // ainda digitando: não mexe
-  const chave = o.k + '|' + o.uf + '>' + d.k + '|' + d.uf;
+  const vm = plViaMun(), chave = o.k + '|' + o.uf + '>' + (vm ? vm.k + '|' + vm.uf + '>' : '') + d.k + '|' + d.uf;
   if (plRotaChave && chave !== plRotaChave) plMarcados = {};
   if (plRotaChave && chave !== plRotaChave && paradasFixas.some(q => q.km || q.posto)) {
     paradasFixas = [{tipo:'dc', km:null, kw:null}];
@@ -4003,7 +4033,7 @@ const MAX_PARADAS_FIXAS = 8;   // o Google Maps (app) aceita até 9 pontos inter
 function renderParadasFixasUI() {
   const container = document.getElementById('pl-paradas-fixas');
   let html = `<button type="button" class="btn btn-green" style="width:100%;margin-bottom:4px" onclick="sugerirParadas()">⚡ Sugerir paradas em postos</button>
-    <div class="fhint" style="margin-bottom:10px">Preenche as paradas com postos DC da base ao longo do caminho: em cada trecho, o posto mais distante que a bateria alcança com a margem e uma folga, de preferência com 50 kW ou mais. Confira cada posto no mapa e use "trocar" se quiser outro.</div>`;
+    <div class="fhint" style="margin-bottom:10px">Preenche as paradas com postos DC da base ao longo do caminho: em cada trecho, o posto mais distante que a bateria alcança com a margem e uma folga (15 km ou 10% do trecho), de preferência com 50 kW ou mais. Se houver mais de um caminho, informe "Passando por". Confira cada posto no mapa e use "trocar" se quiser outro.</div>`;
   paradasFixas.forEach((p, i) => {
     const kmVal = (p.km!=null && !isNaN(p.km)) ? p.km : '';
     const kwVal = (p.kw!=null && !isNaN(p.kw)) ? p.kw : '';
@@ -4049,9 +4079,9 @@ function renderParadasFixasUI() {
 }
 
 // Sugestão automática de paradas: algoritmo guloso sobre o corredor de postos.
-// Do ponto atual, o posto mais distante alcançável com a margem + folga (o km dos postos é aproximado);
+// Do ponto atual, o posto mais distante alcançável com a margem + folga de 15 km ou 10% do trecho (o km dos postos é aproximado);
 // prefere ≥ 50 kW, salvo se isso custar mais de 60 km de trecho; recarrega só o necessário (até 95%).
-const SUG_FOLGA_KM = 15;
+const SUG_FOLGA_KM = 15, SUG_FOLGA_FRAC = 0.10;   // folga: 15 km ou 10% do alcance do trecho, o que for maior
 function sugerirParadas() {
   Promise.all([carregarElet(), carregarMun()]).then(() => {
     calcPlan();
@@ -4063,7 +4093,7 @@ function sugerirParadas() {
     let pos = 0, kwh = soc / 100 * kwhUtil, vao = null; const esc = [];
     while (esc.length < MAX_PARADAS_FIXAS) {
       if ((km - pos) / ef + marg <= kwh) break;                       // daqui já chega ao destino
-      const alc = (kwh - marg) * ef - SUG_FOLGA_KM;
+      const alc0 = (kwh - marg) * ef, alc = alc0 - Math.max(SUG_FOLGA_KM, SUG_FOLGA_FRAC * alc0);
       const cand = c.lista.filter(x => x.km > pos + 10 && x.km <= pos + alc && x.km < km - 10);
       if (!cand.length) { vao = pos; break; }
       const maisLonge = l => l.reduce((m, y) => y.km > m.km ? y : m);
