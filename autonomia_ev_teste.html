@@ -1906,7 +1906,7 @@ function gpxResumo(pts) {
     const netKm = net / km, varKm = (ganho + perda) / km;
     topo = netKm >= 8 ? 1 : netKm <= -8 ? -1 : varKm >= 15 ? 0.5 : 0;
   }
-  const perfil = vMed < 35 ? 'urbano' : vMed > 65 ? 'estrada' : 'misto';
+  const perfil = perfilDaVel(vMed);
   if (usaSpd) { /* parTraf já separado */ } else parTraf = Math.max(0, parado - semSinalSV - longoSV);
   const baseTraf = totalS - (parado - parTraf);
   const fracPar = baseTraf > 0 ? parTraf / baseTraf : 0;
@@ -2093,6 +2093,7 @@ const PERFIS = ['urbano','misto','estrada'];
 const COR_PERFIL = {urbano:'#d85a30', misto:'#d9a441', estrada:'#4a90c2'};
 const NOME_PERFIL = {urbano:'Urbano', misto:'Misto', estrada:'Estrada'};
 // Sem perfil escolhido (modo Manual): perfil pela velocidade média
+// Critério único de perfil pela velocidade média em movimento (km/h): urbano < 36, misto 36–50, estrada ≥ 50
 function perfilDaVel(v) { return v < 36 ? 'urbano' : v < 50 ? 'misto' : 'estrada'; }
 // Fator do perfil (≥ 2 viagens nele); senão, o fator geral
 function calScale(perfil) {
@@ -2235,7 +2236,7 @@ function tripCostPerKm(t) {
   return i && t.km > 0 ? i.custo / t.km : null;
 }
 
-function inferirPerfil(v) { return v < 40 ? 'urbano' : v <= 60 ? 'misto' : 'estrada'; }
+function inferirPerfil(v) { return perfilDaVel(v); }
 
 const VEL_DEFAULT = {urbano:30, misto:50, estrada:70};
 
