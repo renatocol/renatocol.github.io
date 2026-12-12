@@ -3559,7 +3559,7 @@ function eletPertoDoKm(km) {
   const r = antes.reverse().concat(depois); r.ampliado = true;
   return r;
 }
-function eletChipParada(km, marcavel) {
+function eletChipParada(km, marcavel, socChega) {
   if (km == null) return '';
   const l = eletPertoDoKm(km), c = eletCorredor();
   if (!l) return `<div style="margin-top:6px"><a onclick="eletIrPainel()" class="elet-chip">⚡ Procurar postos DC</a></div>`;
@@ -3569,8 +3569,16 @@ function eletChipParada(km, marcavel) {
     ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
     : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
   if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. ${mapa} · <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
+  // Lista ampliada: chegada estimada em cada posto (SoC na parada ± o gasto dos km de diferença, pela eficiência da viagem)
+  const pctKm = plAlcance ? 100 / (plAlcance.kwhUtil * plAlcance.ef) : null;
+  const chegaEm = x => {
+    if (!l.ampliado || socChega == null || !pctKm) return x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : '';
+    const d = Math.round(x.km - km); if (Math.abs(d) < 3) return '';
+    const sc = Math.round(socChega - d * pctKm), baixo = sc < plMargem;
+    return ` <span style="color:${baixo || d > 0 ? 'var(--warn)' : 'var(--text3)'}">(${Math.abs(d)} km ${d > 0 ? 'depois' : 'antes'}: chegada com ~${Math.max(0, sc)}%${baixo ? ', abaixo da margem' : ''})</span>`;
+  };
   const cab = l.ampliado ? `⚡ Nenhum posto DC da base a até 25 km do km ${km} no caminho previsto; os mais próximos (${mapa}):` : `⚡ Postos DC próximos (${mapa}):`;
-  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : ''} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.cid && x.fora ? ' (' + escH(x.p.cid) + ')' : ''}${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''}${x.fora ? ` <span style="color:var(--warn)">· fora do caminho previsto: confira no mapa</span>` : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
+  return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${chegaEm(x)} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.cid && x.fora ? ' (' + escH(x.p.cid) + ')' : ''}${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''}${x.fora ? ` <span style="color:var(--warn)">· fora do caminho previsto: confira no mapa</span>` : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
 }
 // Mapa centrado no ponto estimado de uma parada (km desde a origem, sobre a linha reta)
 function eletMapaKm(km) {
@@ -4017,8 +4025,8 @@ function plAvisoLonge() {
   if (!plKmsLonge.length) return '';
   const ns = plKmsLonge.map(k => plKmsRender.indexOf(k) + 1).filter(n => n > 0);
   const quais = ns.length > 1 ? 'As paradas ' + ns.slice(0, -1).join(', ') + ' e ' + ns[ns.length - 1] + ' ficam' : 'A parada ' + ns[0] + ' fica';
-  return `<div class="alert a-warn" style="margin-bottom:14px">⚠ ${quais} longe de postos conhecidos. Este plano divide a viagem em trechos iguais; para um plano com postos reais e folga, use "Já sei onde vou parar" → "Sugerir paradas em postos".
-    <div style="margin-top:8px"><button type="button" class="btn btn-green" onclick="planejarComPostos()">⚡ Planejar com postos reais</button></div></div>`;
+  return `<div class="alert a-warn" style="margin-bottom:14px">⚠ ${quais} longe de postos conhecidos. Este plano divide a viagem em trechos iguais; para paradas em postos da base, com folga de segurança, use a sugestão de paradas.
+    <div style="margin-top:8px"><button type="button" class="btn btn-green" onclick="planejarComPostos()">⚡ Sugerir paradas em postos</button></div></div>`;
 }
 function planejarComPostos() {
   const cb = document.getElementById('pl-modo-fixo'); cb.checked = true; togglePlModoFixo();
@@ -4547,7 +4555,7 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   if(sub) html+=`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">${sub}</div>`;
   if(!isPartida&&!isFinal&&kmTrecho>0){
     html+=`<div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px">Trecho: <strong style="color:var(--text2)">${kmTrecho} km</strong> · ${minTrecho} min</div>`;
-    html+=eletChipParada(kmAcumulado, !plModoFixo);
+    html+=eletChipParada(kmAcumulado, !plModoFixo, socAntes);
     if(socAntes!=null) html+=`<div style="font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:6px">Chegada com ~${Math.max(0,socAntes)}% de bateria</div>`;
     if(kmAcumulado!=null && kmTotalTrip!=null){
       const restante=Math.max(0,kmTotalTrip-kmAcumulado);
