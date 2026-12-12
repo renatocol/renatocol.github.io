@@ -4007,7 +4007,7 @@ let plTipo = 'dc';
 let plModoFixo = false;
 // Array de paradas fixas (até MAX_PARADAS_FIXAS), preenchido dinamicamente pela UI.
 let paradasFixas = [{tipo:'dc', km:null, kw:null}];
-let plAlcance = null;
+let plAlcance = null, plSimFixo = null;   // plSimFixo: última simulação das paradas fixas
 // Novo trajeto (outra origem ou outro destino reconhecido na lista de municípios) → as paradas fixas do trajeto anterior são limpas
 let plRotaChave = null;
 // Postos marcados com "usar" nas paradas do plano automático (km da parada → id do posto), só para o link do Google Maps
@@ -4170,6 +4170,16 @@ function sugerirParadas() {
       posto: { id: x.p.id, nome: x.p.nome, cid: x.p.cid, uf: x.p.uf, fora: !!x.fora }, alt: altPerto(x.p.lat, x.p.lon)
     })) : [{ tipo: 'dc', km: null, kw: null }];
     renderParadasFixasUI(); calcPlan();
+    // Remove paradas em que o roteiro não recarrega nada (a folga da escolha pode ter colocado uma a mais):
+    // sem recarga, o SoC ao longo da viagem é o mesmo com ou sem ela
+    for (let volta = 0; volta < MAX_PARADAS_FIXAS && paradasFixas.length > 1 && plSimFixo && plSimFixo.valido; volta++) {
+      const i = plSimFixo.paradas.findIndex(q => !(q.kwhCarrega > 0.05));
+      if (i < 0 || i >= paradasFixas.length) break;
+      if (i + 1 < paradasFixas.length) paradasFixas[i + 1].km = (paradasFixas[i].km || 0) + (paradasFixas[i + 1].km || 0);
+      const posto = esc.find(x => paradasFixas[i].posto && x.p.id === paradasFixas[i].posto.id); if (posto) esc.splice(esc.indexOf(posto), 1);
+      paradasFixas.splice(i, 1);
+      renderParadasFixasUI(); calcPlan();
+    }
     const nFora = esc.filter(x => x.fora).length;
     if (vao != null) showToast('Não há posto DC da base ao alcance depois do km ' + Math.round(vao) + '. Tente "Passando por" uma cidade do caminho que você vai fazer, ou confira no mapa.', 'warn', 8);
     else showToast(esc.length + (esc.length > 1 ? ' paradas sugeridas' : ' parada sugerida') + (nFora ? ' (' + nFora + ' fora do caminho previsto: confira no mapa)' : '') + '. Use "trocar" se quiser outro posto.', nFora ? 'warn' : 'ok', nFora ? 7 : 5);
@@ -4366,7 +4376,7 @@ function calcPlan() {
       return {valido, socFinal, kwhFinal:kwh, totalKwhCarregado, paradas, segFinalKm};
     }
 
-    const simFixo=simularParadasFixas(pontosFixos);
+    const simFixo=simularParadasFixas(pontosFixos); plSimFixo=simFixo;
     const hRecargaTotalF=simFixo.paradas.reduce((s,p)=>s+(p.kwhCarrega>0.5?p.kwhCarrega/p.kWcharger:0),0);
     const hTotalF=hViagem+hRecargaTotalF;
 
