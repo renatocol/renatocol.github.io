@@ -3569,13 +3569,13 @@ function eletChipParada(km, marcavel, socChega) {
     ? ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--bg);background:var(--green-light);border-radius:8px;padding:0 5px;cursor:pointer">✓ usando</a>`
     : ` · <a onclick="plMarcar(${km},${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar</a>`;
   if (!l.length) return `<div class="fhint" style="margin-top:6px">⚡ Nenhum posto DC da base perto do km ${km}. ${mapa} · <a onclick="eletIrPainel()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">ver lista</a></div>`;
-  // Lista ampliada: chegada estimada em cada posto (SoC na parada ± o gasto dos km de diferença, pela eficiência da viagem)
+  // Lista ampliada: chegada estimada em cada posto (SoC na parada ± o gasto dos km de diferença, pela eficiência da viagem); amarelo só abaixo da margem
   const pctKm = plAlcance ? 100 / (plAlcance.kwhUtil * plAlcance.ef) : null;
   const chegaEm = x => {
     if (!l.ampliado || socChega == null || !pctKm) return x.depois ? ` <span style="color:var(--warn)">(após o km previsto: confira a bateria)</span>` : '';
     const d = Math.round(x.km - km); if (Math.abs(d) < 3) return '';
     const sc = Math.round(socChega - d * pctKm), baixo = sc < plMargem;
-    return ` <span style="color:${baixo || d > 0 ? 'var(--warn)' : 'var(--text3)'}">(${Math.abs(d)} km ${d > 0 ? 'depois' : 'antes'}: chegada com ~${Math.max(0, sc)}%${baixo ? ', abaixo da margem' : ''})</span>`;
+    return ` <span style="color:${baixo ? 'var(--warn)' : 'var(--text3)'}">(${Math.abs(d)} km ${d > 0 ? 'depois' : 'antes'}: chegada com ~${Math.max(0, sc)}%${baixo ? ', abaixo da margem' : ''})</span>`;
   };
   const cab = l.ampliado ? `⚡ Nenhum posto DC da base a até 25 km do km ${km} no caminho previsto; os mais próximos (${mapa}):` : `⚡ Postos DC próximos (${mapa}):`;
   return `<div style="margin-top:6px;font-size:10px;font-family:var(--mono);color:var(--text3)">${cab}${l.map(x => `<br>~${x.km} km${chegaEm(x)} · <span style="color:var(--text2)">${escH(x.p.nome)}</span>${x.p.cid && x.fora ? ' (' + escH(x.p.cid) + ')' : ''}${x.p.kw ? ' · ' + x.p.kw + ' kW' : ''}${x.fora ? ` <span style="color:var(--warn)">· fora do caminho previsto: confira no mapa</span>` : ''} · <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p.lat},${x.p.lon}" target="_blank" rel="noopener" style="color:var(--green-light)">Maps</a> · <a onclick="eletMapa(${x.p.id})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">OCM</a>${usar(x)}`).join('')}</div>`;
