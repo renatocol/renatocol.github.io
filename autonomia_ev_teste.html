@@ -4021,6 +4021,14 @@ function plUrlRota(orig, dest, pts) {
 }
 // Depois de montar o roteiro automático: descarta marcações de paradas que não existem mais e atualiza o link
 // Plano automático com parada longe de postos conhecidos: aviso no topo do roteiro e atalho para o plano com postos reais
+// Viagem no limite da margem: postos no meio do caminho (cidades distintas) para uma parada de folga, por escolha do usuário
+function plFolgaTexto(km) {
+  if (typeof eletPertoDoKm !== 'function' || !ELET) return '';
+  const perto = (eletPertoDoKm(Math.round(km / 2)) || []).filter((x, i, a) => a.findIndex(y => (y.p.cid || y.p.nome) === (x.p.cid || x.p.nome)) === i).slice(0, 2)
+    .map(x => escH(x.p.cid || x.p.nome) + ' (km ' + x.km + ')');
+  return perto.length ? ' Se quiser folga, há postos no meio do caminho em ' + perto.join(' e ') + ': marque "Já sei onde vou parar" e escolha um deles.'
+                      : ' Se quiser folga, marque "Já sei onde vou parar" e escolha um posto no caminho.';
+}
 function plAvisoLonge() {
   if (!plKmsLonge.length) return '';
   const ns = plKmsLonge.map(k => plKmsRender.indexOf(k) + 1).filter(n => n > 0);
@@ -4462,7 +4470,7 @@ function calcPlan() {
     al.className = noLimite ? 'alert a-warn' : 'alert a-ok';
     const chegLabel=(orig&&dest)?orig+' → '+dest:'';
     al.innerHTML='A carga atual é suficiente para os '+km+' km'+(chegLabel?' ('+chegLabel+')':'')+'. Chegada estimada com <strong>'+Math.round(socCheg)+'%</strong> de bateria — '
-      +(noLimite ? '<strong>no limite</strong> da margem de '+plMargem+'%, sem folga. Se quiser folga, veja os postos do caminho em "Eletropostos rápidos (DC)" ou use "Já sei onde vou parar" → "Sugerir paradas em postos".' : 'acima da margem de '+plMargem+'%.');
+      +(noLimite ? '<strong>no limite</strong> da margem de '+plMargem+'%, sem folga.'+plFolgaTexto(km) : 'acima da margem de '+plMargem+'%.');
     document.getElementById('pl-tempo-total').textContent=hStr(hViagem);
     document.getElementById('pl-tempo-total-sub').textContent='sem paradas de recarga';
     etapas.innerHTML=buildEtapa(0,soc,Math.round(socCheg),km,Math.round(hViagem*60),null,null,true,(orig&&dest)?orig+' → '+dest:'Chegada ao destino','');
