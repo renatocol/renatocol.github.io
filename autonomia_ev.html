@@ -4125,7 +4125,7 @@ function sugerirParadas() {
       showToast('Escolha origem e destino na lista de municípios ("Cidade – UF") e informe a distância total.', 'warn', 5); return;
     }
     const { ef, soc, kwhUtil } = plAlcance, marg = plMargem / 100 * kwhUtil, kmax = 0.95 * kwhUtil;
-    const chega = (pos, kwh) => (km - pos) / ef + marg <= kwh;
+    const chega = (pos, kwh) => (km - pos) / ef + marg <= kwh + 0.5;   // mesma tolerância (0,5 kWh) do plano automático e do roteiro
     const alcance = kwh => { const a0 = (kwh - marg) * ef; return a0 - Math.max(SUG_FOLGA_KM, SUG_FOLGA_FRAC * a0); };
     let cA = null;
     const candDe = (pos, kwh) => {
@@ -4164,7 +4164,16 @@ function sugerirParadas() {
       }
       if (eq.length === N) esc = eq;
     }
-    if (!esc.length && vao == null) { showToast('Não precisa parar: a bateria chega ao destino com a margem de ' + plMargem + '%.', 'ok', 5); return; }
+    if (!esc.length && vao == null) {
+      const sobra = soc / 100 * kwhUtil - (km / ef + marg), destN = plLocal('pl-dest') || 'o destino';
+      paradasFixas = [{ tipo: 'dc', km: null, kw: null }];   // sem parada: volta ao plano direto
+      const cb0 = document.getElementById('pl-modo-fixo'); cb0.checked = false; togglePlModoFixo(); renderParadasFixasUI(); calcPlan();
+      if (sobra < 0.02 * kwhUtil) {   // chega, mas no limite da margem: mostra onde parar se quiser folga
+        const perto = (eletPertoDoKm(Math.round(km / 2)) || []).filter((x, i, a) => a.findIndex(y => (y.p.cid || y.p.nome) === (x.p.cid || x.p.nome)) === i).slice(0, 2).map(x => (x.p.cid || x.p.nome) + ' (km ' + x.km + ')');   // cidades distintas
+        showToast('Não precisa parar: chega a ' + destN + ' no limite da margem de ' + plMargem + '%.' + (perto.length ? ' Se quiser folga, há postos em ' + perto.join(' e ') + '.' : ''), 'warn', 9);
+      } else showToast('Não precisa parar: a bateria chega a ' + destN + ' com a margem de ' + plMargem + '%.', 'ok', 5);
+      return;
+    }
     paradasFixas = esc.length ? esc.map((x, i) => ({
       tipo: 'dc', km: Math.round(x.km - (i ? esc[i - 1].km : 0)), kw: x.p.kw || null,
       posto: { id: x.p.id, nome: x.p.nome, cid: x.p.cid, uf: x.p.uf, fora: !!x.fora }, alt: altPerto(x.p.lat, x.p.lon)
@@ -4173,12 +4182,21 @@ function sugerirParadas() {
     // Remove paradas em que o roteiro não recarrega nada (a folga da escolha pode ter colocado uma a mais):
     // sem recarga, o SoC ao longo da viagem é o mesmo com ou sem ela
     for (let volta = 0; volta < MAX_PARADAS_FIXAS && paradasFixas.length > 1 && plSimFixo && plSimFixo.valido; volta++) {
-      const i = plSimFixo.paradas.findIndex(q => !(q.kwhCarrega > 0.05));
+      const i = plSimFixo.paradas.findIndex(q => !(q.kwhCarrega > 0.5));
       if (i < 0 || i >= paradasFixas.length) break;
       if (i + 1 < paradasFixas.length) paradasFixas[i + 1].km = (paradasFixas[i].km || 0) + (paradasFixas[i + 1].km || 0);
       const posto = esc.find(x => paradasFixas[i].posto && x.p.id === paradasFixas[i].posto.id); if (posto) esc.splice(esc.indexOf(posto), 1);
       paradasFixas.splice(i, 1);
       renderParadasFixasUI(); calcPlan();
+    }
+    if (paradasFixas.length === 1 && plSimFixo && plSimFixo.valido && plSimFixo.paradas[0] && !(plSimFixo.paradas[0].kwhCarrega > 0.5)) {
+      const k0 = paradasFixas[0].km, perto = (eletPertoDoKm(k0) || []).filter((x, i, a) => a.findIndex(y => (y.p.cid || y.p.nome) === (x.p.cid || x.p.nome)) === i).slice(0, 2).map(x => (x.p.cid || x.p.nome) + ' (km ' + x.km + ')');   // cidades distintas
+      const destN = plLocal('pl-dest') || 'o destino';
+      paradasFixas = [{ tipo: 'dc', km: null, kw: null }];
+      const cb = document.getElementById('pl-modo-fixo'); cb.checked = false; togglePlModoFixo();
+      renderParadasFixasUI(); calcPlan();
+      showToast('Não precisa parar: chega a ' + destN + ' no limite da margem de ' + plMargem + '%.' + (perto.length ? ' Se quiser folga, há postos em ' + perto.join(' e ') + '.' : ''), 'warn', 9);
+      return;
     }
     const nFora = esc.filter(x => x.fora).length;
     if (vao != null) showToast('Não há posto DC da base ao alcance depois do km ' + Math.round(vao) + '. Tente "Passando por" uma cidade do caminho que você vai fazer, ou confira no mapa.', 'warn', 8);
@@ -4438,11 +4456,13 @@ function calcPlan() {
     return;
   }
 
-  if(kwhDef<=0){
+  if(kwhDef<=0.5){   // mesma tolerância da simulação das paradas (evita parada "sem necessidade de recarregar")
     const socCheg=((kwhDisp-kwhNeed)/(BATT*UTIL)*100);
-    al.className='alert a-ok';
+    const noLimite = kwhDef > -0.02*BATT*UTIL;   // sobra menor que ~2% da bateria além da margem
+    al.className = noLimite ? 'alert a-warn' : 'alert a-ok';
     const chegLabel=(orig&&dest)?orig+' → '+dest:'';
-    al.innerHTML='A carga atual é suficiente para os '+km+' km'+(chegLabel?' ('+chegLabel+')':'')+'. Chegada estimada com <strong>'+Math.round(socCheg)+'%</strong> de bateria — acima da margem de '+plMargem+'%.';
+    al.innerHTML='A carga atual é suficiente para os '+km+' km'+(chegLabel?' ('+chegLabel+')':'')+'. Chegada estimada com <strong>'+Math.round(socCheg)+'%</strong> de bateria — '
+      +(noLimite ? '<strong>no limite</strong> da margem de '+plMargem+'%, sem folga. Se quiser folga, veja os postos do caminho em "Eletropostos rápidos (DC)" ou use "Já sei onde vou parar" → "Sugerir paradas em postos".' : 'acima da margem de '+plMargem+'%.');
     document.getElementById('pl-tempo-total').textContent=hStr(hViagem);
     document.getElementById('pl-tempo-total-sub').textContent='sem paradas de recarga';
     etapas.innerHTML=buildEtapa(0,soc,Math.round(socCheg),km,Math.round(hViagem*60),null,null,true,(orig&&dest)?orig+' → '+dest:'Chegada ao destino','');
