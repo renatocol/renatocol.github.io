@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="60">
+<meta name="version" content="61">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -733,9 +733,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
       <div style="display:flex;gap:6px"><input type="number" id="f-desn" step="1" placeholder="ex: −110" oninput="fDesnEditado(this)" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('f-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
-      <p class="fhint">O GPX preenche sozinho. Altitude de chegada menos a de partida (negativo se desceu; ± troca o sinal). O app então calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p>
+      <p class="fhint">O GPX preenche sozinho. Altitude de chegada menos a de partida (negativo se desceu; ± troca o sinal). O app então calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima. Sem desnível em metros, o botão de topografia vira uma estimativa (Subida/Descida: 2 m por km, mínimo 50 m; Misto: sobe e desce 1 m por km, mínimo 25 m). Para mais precisão, informe o desnível em metros; o botão representa só uma estimativa.</p>
       <p class="fhint" id="f-desn-auto" style="color:var(--green-light)"></p></div>
-    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:5px 0 0;line-height:1.6">Na aba <strong style="color:var(--text2)">Viagem ativa</strong>, estas condições são ajustadas individualmente para cada trecho.</p>
+    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:5px 0 0;line-height:1.6">Origem e destino aceitam municípios e os seus <strong style="color:var(--text2)">lugares salvos</strong> (Config), para o desnível automático.</p>
     <p class="sdiv">Custo</p>
     <div class="g3">
       <div class="fg"><label>Tipo de carga</label><select id="f-tipo" onchange="previewLog()"><option value="casa">Casa</option><option value="ac-lento">AC lento</option><option value="ac-rapido">AC rápido</option><option value="dc-fast">DC rápido</option></select></div>
@@ -771,10 +771,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
   <div class="help-box">
     <div class="help-head" onclick="toggleHelp('help-va')"><span class="adv-arrow" id="help-va-arrow" style="color:var(--green-light);font-size:11px">▶</span><span>Como usar</span></div>
     <div class="help-body" id="help-va-body">
-    Use esta aba para registrar a viagem em tempo real, trecho a trecho, em especial as mais longas com paradas para recarga.<br><br>
-    <span style="color:var(--green-light)">1. Ao sair</span> — informe o SoC inicial (carga atual da bateria) e toque em <em>Iniciar viagem ativa</em><br>
-    <span style="color:var(--green-light)">2. A cada parada, inclusive a chegada final</span> — informe SoC atual, km percorridos e as demais informações solicitadas. Se for recarregar no local, informe também o SoC após a recarga; toque em <em>Registrar trecho</em><br>
-    <span style="color:var(--green-light)">3. Só depois de registrar o último trecho (a chegada ao destino)</span> — toque em <em>Encerrar e salvar</em> para gravar no Histórico
+    Use esta aba para registrar a viagem em tempo real, parada a parada, em especial as mais longas com recarga. Os horários são marcados sozinhos; a viagem em andamento fica guardada mesmo se você fechar o app.<br><br>
+    <span style="color:var(--green-light)">1. Ao sair</span> — informe o SoC, escolha como vai medir a distância e as condições da viagem; toque em <em>Iniciar viagem</em><br>
+    <span style="color:var(--green-light)">2. A cada parada</span> — informe o SoC, a distância (se não for pelo GPS) e, se quiser, o local; se recarregar, marque <em>Recarreguei aqui</em>. Toque em <em>Registrar parada</em> e, ao sair de novo, em <em>Retomar viagem</em><br>
+    <span style="color:var(--green-light)">3. Ao chegar</span> — informe o SoC e toque em <em>Cheguei ao destino</em>. Confira o resumo, importe o GPX se gravou o trajeto, e toque em <em>Salvar viagem</em>
     </div>
   </div>
 
@@ -782,18 +782,43 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <p class="sl">Iniciar viagem</p>
     <div class="g2">
       <div class="fg"><label>SoC ao sair (%)</label><input type="number" id="va-soc-inicio" min="1" max="100" value="100"></div>
-      <div class="fg"><label>Horário de partida — opcional</label><input type="time" id="va-hora-inicio"></div>
-    </div>
-    <div class="g2">
-      <div class="fg"><label>Local de partida — opcional</label><input type="text" id="va-origem" placeholder="ex: São Paulo – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaRec('va-origem')"><p class="fhint" id="va-origem-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
-      <div class="fg"><label>Destino — opcional</label><input type="text" id="va-destino" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaRec('va-destino')"><p class="fhint" id="va-destino-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
-    </div>
-    <div class="g3" style="margin-top:4px">
-      <div class="fg"><label>Km no odômetro ao sair — opcional</label><input type="number" id="va-km-inicio" min="0" step="0.1" placeholder="0" value="0"></div>
       <div class="fg"><label>Modo de condução</label><select id="va-modo-inicio"><option value="padrao">Padrão</option><option value="eco">Eco</option><option value="esportivo">Esportivo</option></select></div>
     </div>
-    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:4px 0 12px">Deixe em 0 para começar a contagem daqui ou informe a leitura real do odômetro do carro. Os valores dos próximos trechos devem seguir a mesma referência.</p>
-    <div style="margin-bottom:14px">
+    <div class="g2">
+      <div class="fg"><label>Saindo de — opcional</label><input type="text" id="va-origem" placeholder="ex: Casa ou São Paulo – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaRec('va-origem')"><p class="fhint" id="va-origem-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
+      <div class="fg"><label>Destino — opcional</label><input type="text" id="va-destino" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaRec('va-destino')"><p class="fhint" id="va-destino-rec" style="color:var(--green-light);margin:3px 0 0"></p></div>
+    </div>
+    <div class="seg-label">Como medir a distância</div>
+    <div class="seg-ctrl" id="va-metodo-ctrl">
+      <button class="seg-btn active" onclick="setVaMetodo('odo',this)">Odômetro</button>
+      <button class="seg-btn" onclick="setVaMetodo('parcial',this)">Parcial do painel</button>
+      <button class="seg-btn" onclick="setVaMetodo('gps',this)">GPS (ao final)</button>
+    </div>
+    <div class="hint" id="va-metodo-hint"></div>
+    <div class="fg" id="va-odo-inicio-wrap" style="margin-top:8px"><label>Odômetro ao sair (km)</label><input type="number" id="va-odo-inicio" min="0" step="0.1" placeholder="ex: 12450"></div>
+    <div class="seg-label" style="margin-top:10px">Ar-condicionado</div>
+    <div class="seg-ctrl" id="va-ctrl-ac">
+      <button class="seg-btn" onclick="setVaAc(0,this)">Desl.</button>
+      <button class="seg-btn active" onclick="setVaAc(0.8,this)">Fraco</button>
+      <button class="seg-btn" onclick="setVaAc(1.5,this)">Mod.</button>
+      <button class="seg-btn" onclick="setVaAc(2,this)">Forte</button>
+    </div>
+    <div class="seg-label" style="margin-top:8px">Ocupantes</div>
+    <div class="seg-ctrl" id="va-ctrl-ocup">
+      <button class="seg-btn active" onclick="setVaOcup(1,this)">1</button>
+      <button class="seg-btn" onclick="setVaOcup(2,this)">2</button>
+      <button class="seg-btn" onclick="setVaOcup(3,this)">3</button>
+      <button class="seg-btn" onclick="setVaOcup(4,this)">4</button>
+      <button class="seg-btn" onclick="setVaOcup(5,this)">5</button>
+    </div>
+    <div class="seg-label" style="margin-top:8px">Tráfego / paradas</div>
+    <div class="seg-ctrl" id="va-ctrl-traf">
+      <button class="seg-btn active" onclick="setVaTraf(0,this)">Livre</button>
+      <button class="seg-btn" onclick="setVaTraf(12,this)">Ocas.</button>
+      <button class="seg-btn" onclick="setVaTraf(25,this)">Mod.</button>
+      <button class="seg-btn" onclick="setVaTraf(40,this)">Int.</button>
+    </div>
+    <div style="margin:8px 0 14px">
       <div class="seg-label">Tipo de trajeto</div>
       <div class="seg-ctrl" id="va-perfil-ctrl">
         <button class="seg-btn active" onclick="setVaPerfil('auto',this)">Automático</button>
@@ -801,9 +826,10 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <button class="seg-btn" onclick="setVaPerfil('misto',this)">Misto</button>
         <button class="seg-btn" onclick="setVaPerfil('estrada',this)">Estrada</button>
       </div>
-      <div class="hint" id="va-perfil-hint"><strong>Automático:</strong> perfil inferido pela velocidade média ao encerrar — &lt;40 → Urbano · 40–60 → Misto · &gt;60 → Estrada.</div>
+      <div class="hint" id="va-perfil-hint"><strong>Automático:</strong> perfil inferido pela velocidade média em movimento — abaixo de 36 km/h → Urbano · 36 a 50 → Misto · 50 ou mais → Estrada.</div>
     </div>
-    <button class="btn btn-green" style="width:100%;padding:12px" onclick="iniciarViagem()">▶ Iniciar viagem ativa</button>
+    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 12px;line-height:1.6">As condições valem para a viagem toda. O GPX, se importado ao final, ajusta o tráfego de cada trecho.</p>
+    <button class="btn btn-green" style="width:100%;padding:12px" onclick="iniciarViagem()">▶ Iniciar viagem</button>
   </div>
 
   <div id="va-ativa" style="display:none">
@@ -814,172 +840,85 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
           <span id="va-perfil-badge"></span>
           <span id="va-destino-label" style="font-size:11px;color:var(--text3);font-family:var(--mono)"></span>
         </div>
-        <button class="btn btn-red" onclick="encerrarViagem()" style="font-size:11px;padding:6px 12px">Encerrar e salvar</button>
+        <a onclick="vaDescartar()" style="font-size:11px;color:var(--danger);cursor:pointer;font-family:var(--mono)">✕ descartar</a>
       </div>
-      <div id="va-summary-cards" style="display:none">
-        <div class="g4" style="margin-bottom:6px">
-          <div class="metric"><p class="metric-label">Bateria agora</p><p class="metric-value" id="va-soc-i-show">—<span class="metric-unit">%</span></p></div>
-          <div class="metric"><p class="metric-label">Trechos concluídos</p><p class="metric-value" id="va-n-trechos">0</p></div>
-          <div class="metric"><p class="metric-label">Percurso total</p><p class="metric-value" id="va-km-total">0<span class="metric-unit">km</span></p></div>
-          <div class="metric"><p class="metric-label">Eficiência média</p><p class="metric-value" id="va-ef-total">—</p></div>
-        </div>
+      <div class="g4" style="margin-bottom:6px">
+        <div class="metric"><p class="metric-label">Bateria agora</p><p class="metric-value" id="va-soc-i-show">—<span class="metric-unit">%</span></p></div>
+        <div class="metric"><p class="metric-label">Paradas</p><p class="metric-value" id="va-n-trechos">0</p></div>
+        <div class="metric"><p class="metric-label">Percurso</p><p class="metric-value" id="va-km-total">0<span class="metric-unit">km</span></p></div>
+        <div class="metric"><p class="metric-label">Eficiência média</p><p class="metric-value" id="va-ef-total">—</p></div>
       </div>
     </div>
 
-    <div class="panel">
-      <p class="sl" id="va-trecho-titulo">Trecho 1 — em andamento</p>
+    <div class="panel" id="va-parado" style="display:none;border-color:var(--warn)">
+      <p style="font-size:12px;color:var(--text2);font-family:var(--mono);margin:0 0 10px;line-height:1.6" id="va-parado-txt"></p>
+      <button class="btn btn-green" style="width:100%;padding:12px" onclick="vaRetomar()">▶ Retomar viagem</button>
+    </div>
+
+    <div class="panel" id="va-form">
+      <p class="sl" id="va-trecho-titulo">Parada 1</p>
       <div class="g2">
         <div class="fg"><label>SoC agora (%)</label><input type="number" id="va-soc-now" min="0" max="99" placeholder="ex: 42" oninput="calcTrecho()"></div>
-        <div class="fg"><label>Km no odômetro nesta parada</label><input type="number" id="va-km" min="1" step="0.1" placeholder="ex: 155" oninput="calcTrechoVel();updateKmFeedback()">
-        <div class="fhint">Leitura atual do odômetro do carro — o mesmo número que você informou em "Km no odômetro ao sair", só que agora. Não precisa calcular a distância deste trecho, o app faz essa conta automaticamente.</div>
-        <div class="vel-calc" id="va-km-feedback">Aguardando número de km do odômetro...</div></div>
+        <div class="fg" id="va-km-wrap"><label id="va-km-label">Odômetro agora (km)</label><input type="number" id="va-km" min="0" step="0.1" placeholder="ex: 12605" oninput="updateKmFeedback();calcTrecho()">
+          <div class="vel-calc" id="va-km-feedback"></div></div>
       </div>
       <div class="fg" style="margin-bottom:10px">
-        <label>Local desta parada (município) — opcional</label>
-        <div style="display:flex;gap:6px"><div style="flex:1;position:relative"><input type="text" id="va-local" placeholder="ex: Araraquara – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaAutoDesn()"></div>
+        <label>Local — opcional</label>
+        <div style="display:flex;gap:6px"><div style="flex:1;position:relative"><input type="text" id="va-local" placeholder="ex: Araraquara – SP ou Casa" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this);vaAutoDesn()"></div>
         <button type="button" class="btn" style="padding:0 10px;white-space:nowrap" onclick="vaLocalGPS()">📍 aqui</button></div>
         <p class="fhint" id="va-local-rec" style="color:var(--green-light);margin:3px 0 0"></p>
-        <div class="fhint">Com o local, o app calcula o desnível do trecho pelas altitudes das sedes (IBGE) e lista os postos DC daqui e à frente.</div>
       </div>
-      <div class="fg" style="margin-bottom:10px">
-        <label>SoC após recarga (%) — opcional</label>
-        <input type="number" id="va-soc-pos-recarga" min="1" max="100" placeholder="ex: 80">
-        <div class="fhint">Preencha apenas se você recarregou antes de continuar a viagem. O próximo trecho começará a partir deste valor, em vez do SoC de chegada informado acima.</div>
+      <div class="toggle-row" style="margin-bottom:8px">
+        <button class="toggle" id="va-recarga-tog" onclick="vaToggleRecarga()"></button>
+        <span>⚡ Recarreguei aqui</span>
       </div>
-
-      <!-- ▶ Condições deste trecho -->
-      <div class="adv-toggle" onclick="toggleAdv(this,'va-cond-body')" style="border-top:1px solid var(--border);margin-top:6px;padding-top:8px">
-        <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
-        <span style="color:var(--text2);font-weight:500">Condições deste trecho (opcional)</span>
-      </div>
-      <div class="adv-body" id="va-cond-body">
-        <div style="padding-top:10px">
-          <div class="g2" style="margin-bottom:8px">
-            <div class="fg"><label>Modo de condução neste trecho</label><select id="va-modo-trecho"><option value="padrao">Padrão</option><option value="eco">Eco</option><option value="esportivo">Esportivo</option></select></div>
-            <div class="fg"><label>Temperatura (°C) — opcional</label><input type="number" id="va-temp-trecho" min="-15" max="50" placeholder="ex: 28"></div>
-          </div>
-          <div class="seg-label">Ar-condicionado</div>
-          <div class="seg-ctrl" id="va-ctrl-ac">
-            <button class="seg-btn" onclick="setVaAc(0,this)">Desl.</button>
-            <button class="seg-btn active" onclick="setVaAc(0.8,this)">Fraco</button>
-            <button class="seg-btn" onclick="setVaAc(1.5,this)">Mod.</button>
-            <button class="seg-btn" onclick="setVaAc(2,this)">Forte</button>
-          </div>
-          <div class="seg-label" style="margin-top:8px">Tráfego / paradas</div>
-          <div class="seg-ctrl" id="va-ctrl-traf">
-            <button class="seg-btn active" onclick="setVaTraf(0,this)">Livre</button>
-            <button class="seg-btn" onclick="setVaTraf(12,this)">Ocas.</button>
-            <button class="seg-btn" onclick="setVaTraf(25,this)">Mod.</button>
-            <button class="seg-btn" onclick="setVaTraf(40,this)">Int.</button>
-          </div>
-          <div class="seg-label" style="margin-top:8px">Ocupantes</div>
-          <div class="seg-ctrl" id="va-ctrl-ocup">
-            <button class="seg-btn active" onclick="setVaOcup(1,this)">1</button>
-            <button class="seg-btn" onclick="setVaOcup(2,this)">2</button>
-            <button class="seg-btn" onclick="setVaOcup(3,this)">3</button>
-            <button class="seg-btn" onclick="setVaOcup(4,this)">4</button>
-            <button class="seg-btn" onclick="setVaOcup(5,this)">5</button>
-          </div>
-          <div class="seg-label" style="margin-top:8px">Topografia</div>
-          <div class="seg-ctrl" id="va-ctrl-topo">
-            <button class="seg-btn active" onclick="setVaTopo(0,this)">Plano</button>
-            <button class="seg-btn" onclick="setVaTopo(1,this)">Subida</button>
-            <button class="seg-btn" onclick="setVaTopo(-1,this)">Descida</button>
-            <button class="seg-btn" onclick="setVaTopo(0.5,this)">Misto</button>
-          </div>
-          <div class="fg" style="margin-top:10px;margin-bottom:0"><label>Desnível (m) — opcional</label>
-      <div style="display:flex;gap:6px"><input type="number" id="va-desn" step="1" placeholder="ex: −110" oninput="vaDesnEditado(this)" style="flex:1"><button type="button" class="btn" style="padding:0 14px;min-width:0" onclick="desnSinal('va-desn')" title="Trocar o sinal (subiu/desceu)">±</button></div>
-      <p class="fhint">Altitude de chegada menos a de partida (negativo se desceu; ± troca o sinal). O app então calcula a energia gasta para subir ou recuperada na descida, no lugar da topografia acima.</p></div>
-          <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:8px 0 0;line-height:1.6">Estas condições valem apenas para este trecho — ajuste novamente a cada parada se mudarem.</p>
+      <div id="va-recarga-body" style="display:none;padding:10px;border:1px solid var(--border);border-radius:var(--radius);margin-bottom:10px">
+        <div class="g2">
+          <div class="fg"><label>SoC depois da recarga (%)</label><input type="number" id="va-soc-pos-recarga" min="1" max="100" placeholder="ex: 80"></div>
+          <div class="fg"><label>Tipo</label><select id="va-tipo"><option value="dc-fast">DC rápido</option><option value="ac-rapido">AC rápido</option><option value="ac-lento">AC lento</option><option value="casa">Casa</option></select></div>
         </div>
-      </div>
-
-      <!-- ▶ Comparação com painel -->
-      <div class="adv-toggle" onclick="toggleAdv(this,'va-comp-body')" style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-        <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
-        <span style="color:var(--text2);font-weight:500">Comparação com painel (opcional)</span>
-      </div>
-      <div class="adv-body" id="va-comp-body">
-        <div style="padding-top:10px">
-          <div class="fg" style="margin-bottom:8px">
-            <label>Aut. indicada no painel (km)</label>
-            <input type="number" id="va-aut-panel" min="0" placeholder="ex: 78" oninput="calcTrecho()">
-          </div>
-          <div class="fg" style="margin-bottom:8px">
-            <label>Efic. indicada pelo painel neste trecho (kWh/100km) — opcional</label>
-            <input type="number" id="va-ef-painel" min="0" step="0.1" placeholder="ex: 15.2" oninput="calcTrecho()">
-          </div>
-          <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0;line-height:1.6">Se o painel exibir a eficiência deste trecho, informe aqui para comparação. Não é usado na calibração do modelo.</p>
+        <div class="g2">
+          <div class="fg"><label>Total pago (R$) — opcional</label><input type="number" id="va-total-pago" min="0" step="0.01" placeholder="ex: 45.00"></div>
+          <div class="fg"><label>Posto — opcional</label><input type="text" id="va-posto" placeholder="ex: Graal" autocomplete="off" onfocus="if(eletPos)sugPosto(this,null,'va-oper')" oninput="sugPosto(this,null,'va-oper')"></div>
         </div>
+        <input type="hidden" id="va-oper">
+        <a class="elet-chip" onclick="vaPostosProximos()">⚡ Postos DC próximos</a>
       </div>
-
-      <!-- ▶ Recarga nesta parada -->
-      <div class="adv-toggle" onclick="toggleAdv(this,'va-recarga-body')" style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-        <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
-        <span style="color:var(--text2);font-weight:500">Recarga nesta parada (opcional)</span>
+      <div class="g2">
+        <div class="fg"><label>Painel: kWh/100 km do trecho — opcional</label><input type="number" id="va-ef-painel" min="0" step="0.1" placeholder="ex: 15.2" oninput="calcTrecho()"></div>
+        <div class="fg"><label>Faltam até o destino (km) — opcional</label><input type="number" id="va-dest-restante" min="1" placeholder="para saber quanto carregar" oninput="calcTrecho()"></div>
       </div>
-      <div class="adv-body" id="va-recarga-body">
-        <div style="padding-top:10px">
-          <div class="g3">
-            <div class="fg"><label>Tipo</label><select id="va-tipo"><option value="ac-lento">AC lento</option><option value="ac-rapido">AC rápido</option><option value="dc-fast">DC rápido</option></select></div>
-            <div class="fg"><label>Tarifa (R$/kWh)</label><input type="number" id="va-tarifa" min="0" step="0.01" placeholder="0.95"></div>
-            <div class="fg"><label>Total pago (R$)</label><input type="number" id="va-total-pago" min="0" step="0.01" placeholder="45.00"></div>
-          </div>
-          <div class="g2">
-            <div class="fg"><label>Posto / local</label><input type="text" id="va-posto" placeholder="ex: Posto BR Km 47" autocomplete="off" onfocus="if(eletPos)sugPosto(this,null,'va-oper')" oninput="sugPosto(this,null,'va-oper')"></div>
-            <div class="fg"><label>Operadora</label><input type="text" id="va-oper" placeholder="ex: Zletric"></div>
-          </div>
-          <a class="elet-chip" onclick="vaPostosProximos()">⚡ Postos DC próximos</a>
-        </div>
+      <div id="va-trecho-result" style="display:none;margin-bottom:8px"><div id="va-trecho-metrics"></div></div>
+      <div class="g2" style="margin-top:6px">
+        <button class="btn btn-green" style="padding:12px" onclick="addTrecho(false)">Registrar parada</button>
+        <button class="btn" style="padding:12px;border-color:var(--green);color:var(--green-light)" onclick="addTrecho(true)">🏁 Cheguei ao destino</button>
       </div>
-
-      <!-- ▶ Chegando ao destino? -->
-      <div class="adv-toggle" onclick="toggleAdv(this,'va-dest-body')" style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-        <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
-        <span style="color:var(--text2);font-weight:500">Chegando ao destino? (opcional)</span>
-      </div>
-      <div class="adv-body" id="va-dest-body">
-        <div style="padding-top:10px">
-          <div class="g2">
-            <div class="fg"><label>Horário de chegada / parada</label><input type="time" id="va-hora-trecho" oninput="calcTrechoVel()"></div>
-            <div class="fg"><label>Distância ao destino — opcional</label><input type="number" id="va-dest-restante" min="1" placeholder="deixe vazio se não souber" oninput="calcTrecho()"></div>
-          </div>
-          <div class="vel-calc" id="va-vel-calc">Informe km + horário para calcular velocidade.</div>
-          <p class="sdiv" style="margin-top:12px">Margem de segurança</p>
-          <div class="fl">
-            <button class="pb active" onclick="setMargin(10,this)">Mínima 10%</button>
-            <button class="pb" onclick="setMargin(20,this)">Confortável 20%</button>
-            <button class="pb" onclick="setMargin(30,this)">Conservadora 30%</button>
-          </div>
-        </div>
-      </div>
-      <input type="hidden" id="va-vel-hidden" value="0">
-
-      <button class="btn btn-green" style="width:100%;padding:12px;margin-top:14px" onclick="addTrecho()">+ Registrar trecho e continuar</button>
       <div id="va-fb" style="font-size:11px;color:var(--text3);margin-top:6px;font-family:var(--mono)"></div>
-    </div>
-
-    <div id="va-trecho-result" class="panel" style="display:none">
-      <p class="sl">Resultado do trecho atual</p>
-      <div id="va-trecho-metrics"></div>
-      <div style="margin-top:10px">
-        <div class="charge-track">
-          <div class="charge-seg" id="va-rv-used" style="background:#7a2020"></div>
-          <div class="charge-seg" id="va-rv-now"  style="background:var(--border2)"></div>
-          <div class="charge-seg" id="va-rv-add"  style="background:var(--green)"></div>
-          <div class="charge-seg" id="va-rv-marg" style="background:var(--green-dim)"></div>
-          <div class="charge-seg" id="va-rv-rest" style="background:var(--bg3)"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono)">
-          <span>0%</span><span id="va-lnow"></span><span id="va-ltgt"></span><span>100%</span>
-        </div>
-      </div>
-      <div id="va-bias-text" style="font-size:11px;color:var(--text2);margin-top:10px;line-height:1.6;font-family:var(--mono)"></div>
     </div>
 
     <div class="panel" id="va-trechos-panel" style="display:none">
       <p class="sl">Trechos registrados</p>
       <div id="va-trechos-list"></div>
+    </div>
+  </div>
+
+  <div id="va-fim" style="display:none">
+    <div class="panel panel-green">
+      <p class="sl">Viagem concluída — confira e salve</p>
+      <div id="va-fim-resumo" style="font-size:11px;color:var(--text2);font-family:var(--mono);line-height:1.7;margin-bottom:8px"></div>
+      <div id="va-fim-trechos"></div>
+      <p class="sdiv">Trajeto gravado (GPX)</p>
+      <p class="fhint" id="va-gpx-hint" style="margin:0 0 8px"></p>
+      <button class="btn" onclick="document.getElementById('va-gpx-file').click()">📂 Importar GPX</button>
+      <input type="file" id="va-gpx-file" accept=".gpx,application/gpx+xml,application/xml,text/xml" style="display:none" onchange="vaGpxArquivo(this)">
+      <div id="va-gpx-info" style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:8px;line-height:1.6"></div>
+      <div class="fg" style="margin-top:12px"><label>Destino</label><input type="text" id="va-fim-dest" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this)"></div>
+      <div id="va-fim-eco"></div>
+      <button class="btn btn-green" style="width:100%;padding:12px;margin-top:8px" onclick="vaSalvarViagem()">✓ Salvar viagem</button>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:11px;font-family:var(--mono)">
+        <a onclick="vaDesfazerChegada()" style="color:var(--green-light);cursor:pointer">← voltar (ainda não cheguei)</a>
+        <a onclick="vaDescartar()" style="color:var(--danger);cursor:pointer">✕ descartar viagem</a>
+      </div>
     </div>
   </div>
 </div><!-- /pane-recarga -->
@@ -1053,12 +992,14 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <div class="panel">
       <p class="sl">Viagens registradas</p>
+      <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 8px;line-height:1.6"><strong style="color:var(--text2)">No plano:</strong> eficiência sem o efeito de subidas e descidas do trajeto. É a usada na autonomia projetada e na calibração do modelo.</p>
       <div class="adv-toggle" onclick="toggleAdv(this,'log-diff-body')" style="margin-bottom:8px">
         <span class="adv-arrow" style="color:var(--green-light);font-size:11px">▶</span>
         <span style="color:var(--text2);font-weight:500">Por que os números podem diferir do painel?</span>
       </div>
       <div class="adv-body" id="log-diff-body">
         <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 10px;line-height:1.6">Pequenas diferenças na eficiência (km/kWh) entre o calculado e o painel são normais (arredondamento do SoC, medição do BMS). Com mais viagens registradas, o modelo se calibra e a discrepância tende a diminuir.</p>
+        <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 10px;line-height:1.6"><strong style="color:var(--text2)">"No plano" e "painel".</strong> Em trajetos com subida, parte da energia é utilizada para vencer o desnível; em descidas, a regeneração devolve parte dela. A eficiência "no plano" desconta esse efeito e mostra só o gasto do deslocamento, por isso é comparável entre viagens. A linha "painel" é o valor que você informou do computador de bordo, que costuma ignorar o gasto com o carro parado e as perdas na recarga.</p>
       </div>
       <div id="log-tbody"></div>
     </div>
@@ -1188,6 +1129,18 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">Parte da energia paga se perde no carregador e na bateria. Quando só a tarifa é informada, o custo da viagem é kWh consumidos × tarifa ÷ (1 − perdas). Com o total pago informado, vale o total. Faixa: 0 a 25%.</div>
   </div>
   <div class="panel">
+    <p class="sl">Meus lugares</p>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7;margin-bottom:8px">Lugares que você frequenta (Casa, Trabalho…) com a altitude. Digitados como origem, destino ou local de parada, dão o desnível do trajeto, como as sedes dos municípios. Ficam só neste aparelho.</div>
+    <div id="lug-lista" style="margin-bottom:8px"></div>
+    <div class="g3">
+      <div class="fg"><label>Nome</label><input type="text" id="lug-nome" placeholder="ex: Casa" maxlength="30"></div>
+      <div class="fg"><label>Altitude (m)</label><input type="number" id="lug-alt" step="1" placeholder="ex: 790"></div>
+      <div class="fg"><label>&nbsp;</label><button type="button" class="btn" onclick="lugGPS()">📍 estou aqui</button></div>
+    </div>
+    <p class="fhint" id="lug-info" style="margin:0 0 8px"></p>
+    <button class="btn btn-green" onclick="lugSalvar()">+ Salvar lugar</button>
+  </div>
+  <div class="panel">
     <p class="sl">Dados</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn" onclick="exportData()">Exportar JSON</button>
@@ -1257,6 +1210,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <option value="urbano">Urbano</option>
       </select>
     </div>
+    <div class="fg" style="margin-bottom:14px"><label>Velocidade média prevista (km/h) — opcional, só para o tempo</label><input type="number" id="pl-vel" min="10" max="150" step="1" placeholder="" oninput="calcPlan()">
+      <p class="fhint" id="pl-vel-hint">Vazio: usa a média em movimento das suas viagens deste perfil. Não muda o consumo, só a estimativa de tempo.</p></div>
 
     <div id="pl-carregador-generico">
       <div class="fg" style="margin-bottom:14px">
@@ -1389,7 +1344,9 @@ const SK = {
   trips:   'autonomia_ev_trips'   + STORE_SUFFIX,
   cfg:     'autonomia_ev_cfg'     + STORE_SUFFIX,
   vehicle: 'autonomia_ev_vehicle' + STORE_SUFFIX,
-  theme:   'autonomia_ev_theme'   + STORE_SUFFIX
+  theme:   'autonomia_ev_theme'   + STORE_SUFFIX,
+  va:      'autonomia_ev_va'      + STORE_SUFFIX,   // viagem ativa em andamento (sobrevive ao fechar o app)
+  lugares: 'autonomia_ev_lugares' + STORE_SUFFIX    // lugares salvos (Casa, Trabalho…) com altitude
 };
 
 // ─── CUSTO DA ENERGIA (regra única, com perdas na recarga) ───────────────────
@@ -1457,7 +1414,7 @@ function saveCfg() { try { localStorage.setItem(SK.cfg, JSON.stringify(cfg)); } 
 function ecoBRL(v, d) { d = d == null ? 2 : d; return 'R$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d }); }
 function ecoNum(v, d) { return (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d }); }
 function ecoNorm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-function ecoData(t) { return (t.data && /^\d{4}-\d{2}-\d{2}/.test(t.data)) ? t.data.slice(0, 10) : new Date(t.id || Date.now()).toISOString().slice(0, 10); }
+function ecoData(t) { return (t.data && /^\d{4}-\d{2}-\d{2}/.test(t.data)) ? t.data.slice(0, 10) : gpxDataLocal(new Date(t.id || Date.now())); }
 function ecoDataBR(s) { const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 const ECO_MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
@@ -1785,6 +1742,10 @@ function escHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', 
 // As coordenadas NÃO são guardadas: só o resumo vai para o formulário e para a viagem salva.
 // Formatos testados: GPS Logger (BasicAirData, GPX 1.1), GPSLogger (mendhak, GPX 1.0), OpenTracks (GPX 1.1).
 const GPX_GAP_TUNEL = 15, GPX_GAP_PARADA = 300, GPX_GAP_VIAGEM = 1800;   // segundos
+// Lacuna longa em que o carro andou (deslocamento ÷ tempo > 4 m/s): sinal perdido em movimento, não parada.
+// A distância em linha reta é corrigida por 1,15 (as estradas não são retas).
+const GPX_VEL_LACUNA = 4, GPX_FATOR_RETA = 1.15;
+function gpxLacunaMovendo(p, q) { const dt = (q.t - p.t) / 1000; return dt > 0 && gpxDist(p, q) / dt > GPX_VEL_LACUNA; }
 function gpxLerPontos(texto) {
   let doc;
   try { doc = new DOMParser().parseFromString(texto, 'application/xml'); } catch (e) { return null; }
@@ -1833,15 +1794,21 @@ function gpxDividir(pts) {
     for (let i = 0; i < pts.length; i++) if (car[i]) idx.push(i);
     if (idx.length >= 2) {
       const partes = []; let ini = idx[0];
+      // inclui na viagem uma lacuna de sinal com o carro andando logo antes do início ou depois do fim
+      const corta = (a, b) => {
+        while (b + 1 < pts.length && (pts[b + 1].t - pts[b].t) / 1000 > GPX_GAP_PARADA && gpxLacunaMovendo(pts[b], pts[b + 1])) b++;
+        while (a > 0 && (pts[a].t - pts[a - 1].t) / 1000 > GPX_GAP_PARADA && gpxLacunaMovendo(pts[a - 1], pts[a])) a--;
+        partes.push(pts.slice(a, b + 1));
+      };
       for (let k = 1; k < idx.length; k++)
-        if ((pts[idx[k]].t - pts[idx[k - 1]].t) / 1000 > GPX_GAP_VIAGEM) { partes.push(pts.slice(ini, idx[k - 1] + 1)); ini = idx[k]; }
-      partes.push(pts.slice(ini, idx[idx.length - 1] + 1));
+        if ((pts[idx[k]].t - pts[idx[k - 1]].t) / 1000 > GPX_GAP_VIAGEM && !gpxLacunaMovendo(pts[idx[k - 1]], pts[idx[k]])) { corta(ini, idx[k - 1]); ini = idx[k]; }
+      corta(ini, idx[idx.length - 1]);
       return partes.filter(p => p.length >= 2);
     }
   }
   const partes = [[pts[0]]];
   for (let i = 1; i < pts.length; i++) {
-    if ((pts[i].t - pts[i - 1].t) / 1000 > GPX_GAP_VIAGEM) partes.push([]);
+    if ((pts[i].t - pts[i - 1].t) / 1000 > GPX_GAP_VIAGEM && !gpxLacunaMovendo(pts[i - 1], pts[i])) partes.push([]);
     partes[partes.length - 1].push(pts[i]);
   }
   return partes.filter(p => p.length >= 2);
@@ -1849,7 +1816,8 @@ function gpxDividir(pts) {
 function gpxResumo(pts) {
   if (!pts || pts.length < 2) return null;
   const usaSpd = gpxUsaSpd(pts);
-  let d = 0, parado = 0, aPe = 0, parTraf = 0, semSinal = 0, semSinalSV = 0, longoSV = 0;
+  let d = 0, parado = 0, aPe = 0, parTraf = 0, semSinal = 0, semSinalSV = 0, longoSV = 0, perdS = 0, perdKm = 0;
+  const lacuna = (p, q, dt) => { const k = gpxDist(p, q) * GPX_FATOR_RETA; d += k; perdS += dt; perdKm += k / 1000; };
   if (usaSpd) {
     const car = gpxCarro(pts);
     let run = 0;   // trecho contínuo "fora do carro": até 3 min é parada de trânsito; mais que isso, a pé ou estacionado
@@ -1857,6 +1825,7 @@ function gpxResumo(pts) {
     for (let i = 1; i < pts.length; i++) {
       const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
       const fora = !car[i] && !car[i - 1];
+      if (dt > GPX_GAP_PARADA && gpxLacunaMovendo(pts[i - 1], pts[i])) { fecha(); lacuna(pts[i - 1], pts[i], dt); continue; }   // sinal perdido com o carro andando
       if (dt > GPX_GAP_PARADA) { fecha(); parado += dt; semSinal += dt; if (!fora) d += gpxDist(pts[i - 1], pts[i]); continue; }   // sem sinal por muito tempo: parado
       if (fora) { parado += dt; run += dt; continue; }                                         // fora do carro (a pé) ou parado
       fecha();
@@ -1872,6 +1841,7 @@ function gpxResumo(pts) {
     let anc = sp[0], lo = 0, hi = 0, runSV = 0;
     for (let i = 1; i < pts.length; i++) {
       const dt = (pts[i].t - pts[i - 1].t) / 1000; if (dt <= 0) continue;
+      if (dt > GPX_GAP_PARADA && gpxLacunaMovendo(pts[i - 1], pts[i])) { lacuna(pts[i - 1], pts[i], dt); anc = sp[i]; continue; }
       if (dt > GPX_GAP_TUNEL) { d += gpxDist(pts[i - 1], pts[i]); anc = sp[i]; if (dt > GPX_GAP_PARADA) { parado += dt; semSinalSV += dt; } continue; }
       const s2 = gpxDist(anc, sp[i]); if (s2 >= 10) { d += s2; anc = sp[i]; }
       while (pts[lo].t < pts[i].t - 15000) lo++;
@@ -1912,11 +1882,24 @@ function gpxResumo(pts) {
   const fracPar = baseTraf > 0 ? parTraf / baseTraf : 0;
   const traf = fracPar < 0.05 ? 0 : fracPar < 0.15 ? 12 : fracPar < 0.30 ? 25 : 40;
   return { n: pts.length, usaSpd, km, inicio: new Date(pts[0].t), fim: new Date(pts[pts.length - 1].t),
+           perdMin: Math.round(perdS / 60), perdKm,
            totalMin: Math.round(totalS / 60), aPeMin: Math.round(aPe / 60), paradoMin: Math.round(parado / 60), paradoMinExato: parado / 60, vMed,
            ganho: ganho == null ? null : Math.round(ganho), perda: perda == null ? null : Math.round(perda),
            net: net == null ? null : Math.round(net), topo, perfil, traf,
            ele0: ce.length ? Math.round(ce.slice(0, 30).reduce((x, p) => x + p.ele, 0) / Math.min(30, ce.length)) : null,
            ele1: ce.length ? Math.round(ce.slice(-30).reduce((x, p) => x + p.ele, 0) / Math.min(30, ce.length)) : null };
+}
+
+// Paradas no GPX: intervalos de pelo menos minS segundos com o carro a menos de 250 m de um ponto
+// (vale com ou sem velocidade gravada; andar a pé em volta do posto continua sendo parada)
+function gpxParadas(pts, minS) {
+  const out = []; let i = 0;
+  while (i < pts.length - 1) {
+    let k = i;
+    while (k + 1 < pts.length && gpxDist(pts[i], pts[k + 1]) < 250 && !((pts[k + 1].t - pts[k].t) / 1000 > GPX_GAP_PARADA && gpxLacunaMovendo(pts[k], pts[k + 1]))) k++;
+    if ((pts[k].t - pts[i].t) / 1000 >= minS) { out.push({ t0: pts[i].t, t1: pts[k].t }); i = k + 1; } else i++;
+  }
+  return out;
 }
 
 // ─── IMPORTAR TRAJETO: interface no Registrar ────────────────────────────────
@@ -1977,6 +1960,7 @@ function gpxRender() {
   const avisos = [];
   if (g.partes.length > 1) avisos.push(`O arquivo tem <strong>${g.partes.length} viagens</strong> (o carro ficou mais de 30 min sem andar). Toque em uma para escolher; para juntar viagens seguidas em uma só, toque na primeira e depois na última:
     <span class="gpx-esc">${g.partes.map((p, i) => `<a class="${i >= g.ini && i <= g.fim ? 'on' : ''}" onclick="gpxEscolher(${i})">${gpxHora(new Date(p[0].t))}–${gpxHora(new Date(p[p.length - 1].t))}</a>`).join(' · ')}</span>`);
+  if (r.perdMin >= 1) avisos.push(`Sinal do GPS perdido por ${r.perdMin} min com o carro em movimento (≈ ${gpxNum(r.perdKm, 1)} km estimados em linha reta, com correção). Contado como deslocamento, não como parada; confira a distância com o odômetro.`);
   if (r.aPeMin >= 1) avisos.push(`${r.aPeMin} min parado por mais de 3 min ou a pé com o celular, fora do carro: contados como parada, sem somar distância e sem pesar no tráfego.`);
   if (!r.usaSpd) avisos.push('O arquivo não traz a velocidade de cada ponto; a distância foi calculada pelas posições e pode ficar até ~5% maior.');
   if (r.ganho == null) avisos.push('O arquivo não traz altitude; a topografia não será alterada.');
@@ -2158,16 +2142,49 @@ function energiaDesnivel(desn, nOcup) {
   const e = m * 9.81 * Math.abs(desn) / 3.6e6;   // kWh
   return desn > 0 ? e / DESN_ETA : -e * DESN_REGEN;
 }
+// Relevo de uma viagem ou trecho: { ganho, perda, net, fonte }
+//  fonte 'gpx'  : subidas e descidas medidas pelo GPX (o sobe-e-desce também gasta um pouco: a regeneração não devolve tudo)
+//  fonte 'm'    : só o desnível líquido em metros (digitado ou pelas altitudes das sedes/lugares)
+//  fonte 'botao': estimativa pelo botão de topografia — Subida/Descida ±max(50 m, 2 m/km); Misto sobe e desce max(25 m, 1 m/km)
+function relevoPresumido(topo, km) {
+  km = km || 0;
+  if (topo === 1)  { const h = Math.max(50, 2 * km); return { ganho: h, perda: 0, net: h, fonte: 'botao' }; }
+  if (topo === -1) { const h = Math.max(50, 2 * km); return { ganho: 0, perda: h, net: -h, fonte: 'botao' }; }
+  if (topo === 0.5){ const h = Math.max(25, km);     return { ganho: h, perda: h, net: 0, fonte: 'botao' }; }
+  return null;
+}
+function relevoDe(x) {
+  const g = x.ganho != null && x.perda != null ? x : (x.gpx && x.gpx.ganho != null && x.gpx.perda != null ? x.gpx : null);
+  if (g && (x.desn == null || Math.abs(x.desn - (g.ganho - g.perda)) <= 20))   // o desnível não foi trocado à mão depois do GPX
+    return { ganho: g.ganho, perda: g.perda, net: x.desn != null ? x.desn : g.ganho - g.perda, fonte: 'gpx' };
+  if (x.desn != null && !isNaN(x.desn)) return { ganho: Math.max(0, x.desn), perda: Math.max(0, -x.desn), net: x.desn, fonte: 'm' };
+  return relevoPresumido(x.topo, x.km);
+}
+// Desnível líquido como antes; o sobe-e-desce (a parte que sobe e volta a descer) custa só 15% da energia da subida:
+// na estrada, descidas suaves só aliviam o motor (quase tudo volta); só as que pedem freio perdem energia na regeneração.
+const DESN_ONDULA = 0.15;
+function energiaRelevo(r, nOcup) {
+  if (!r || (!r.ganho && !r.perda)) return 0;
+  const m = (vehicle.massa || VEH_DEFAULT.massa) + (nOcup || 1) * PESO_OCUP;
+  const net = r.ganho - r.perda, u = Math.min(r.ganho, r.perda);
+  return energiaDesnivel(net, nOcup) + m * 9.81 * u / DESN_ETA * DESN_ONDULA / 3.6e6;   // kWh (negativo: a descida devolveu energia)
+}
 function energiaDesnivelViagem(t) {
-  if (t.trechos && t.trechos.length && t.trechos.every(x => x.desn != null))
-    return t.trechos.reduce((s, x) => s + energiaDesnivel(x.desn, x.ocup), 0);
-  return energiaDesnivel(t.desn, t.ocup);
+  if (t.trechos && t.trechos.length) return t.trechos.reduce((s, x) => s + energiaRelevo(relevoDe(x), x.ocup || t.ocup), 0);
+  return energiaRelevo(relevoDe(t), t.ocup);
+}
+// A viagem (ou um trecho) tem relevo medido em metros (GPX, digitado ou pelas altitudes), não só o botão?
+function temRelevoMedido(t) {
+  const f = x => { const r = relevoDe(x); return r && r.fonte !== 'botao'; };
+  return t.trechos && t.trechos.length ? t.trechos.some(f) : f(t);
 }
 // Energia que a viagem gastaria no plano (null se o desconto ficar implausível)
 function tripKwhPlano(t) {
   const k = tripKwh(t), p = k - energiaDesnivelViagem(t);
   return p >= 0.25 * k ? p : null;
 }
+// Eficiência no plano (km/kWh); cai na real se o desconto for implausível
+function efPlano(t) { const kp = tripKwhPlano(t); return t.km / (kp || tripKwh(t)); }
 function desnSinal(id) {
   const el = document.getElementById(id); const v = parseFloat(el.value);
   if (isNaN(v)) { el.value = '-'; el.focus(); return; }
@@ -2181,7 +2198,8 @@ function consumoBase(vel, nOcup, topo) {
   // Fator de massa: ocupantes extras aumentam a resistência de rolamento (coef. a)
   const massaBase = vehicle.massa || VEH_DEFAULT.massa;
   const fatorMassa = (massaBase + (nOcup - 1) * PESO_OCUP) / massaBase;
-  // Fator de topografia: Subida +6%, Descida −4%, Misto +1%, Plano neutro
+  // Fator de topografia (só na Calculadora, sem distância): Subida +6%, Descida −4%, Misto +1%, Plano neutro.
+  // Nas viagens registradas, o botão vira um desnível estimado em metros (relevoPresumido).
   const topoF = topo === 1 ? 1.06 : topo === -1 ? 0.96 : topo === 0.5 ? 1.01 : 1.00;
   return Math.max(0.05, (a * fatorMassa + b * vel + c * vel * vel) * topoF);
 }
@@ -2208,7 +2226,7 @@ function computeCalib() {
   trips.forEach(t => {
     const kp = tripKwhPlano(t); if (kp == null || !(t.km > 0)) return;   // viagens com desnível: compara só a parte "no plano"
     const real = kp / t.km;
-    const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false, t.ocup||1, t.topo||0);
+    const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false, t.ocup||1, 0);   // relevo já descontado (v61)
     const r = real / pred; s += r; n++;
     if (PERFIS.includes(t.perfil)) { (pp[t.perfil] = pp[t.perfil] || {s:0, n:0}); pp[t.perfil].s += r; pp[t.perfil].n++; }
   });
@@ -2242,9 +2260,10 @@ const VEL_DEFAULT = {urbano:30, misto:50, estrada:70};
 
 function velFallback(perfil) {
   const perf = perfil || 'misto';
-  const perfilTrips = trips.filter(t => t.perfil===perf && t.velCalc && t.vel && Math.round(t.vel)!==VEL_DEFAULT[perf]);
-  if(perfilTrips.length >= 2) {
-    return Math.round(perfilTrips.reduce((s,t)=>s+t.vel,0) / perfilTrips.length);
+  const perfilTrips = trips.filter(t => t.perfil===perf && t.velCalc && t.vel >= 10 && t.vel <= 150 && t.km > 0 && Math.round(t.vel)!==VEL_DEFAULT[perf]);   // ignora velocidades implausíveis (erros de digitação)
+  if(perfilTrips.length >= 2) {   // média ponderada pelos km: soma dos km ÷ soma das horas em movimento
+    const km = perfilTrips.reduce((s,t)=>s+t.km,0), h = perfilTrips.reduce((s,t)=>s+t.km/t.vel,0);
+    return Math.round(km / h);
   }
   return VEL_DEFAULT[perf] || 60;
 }
@@ -2572,7 +2591,7 @@ function updateConfigAbout() {
 // ─── GENERAL UTILITIES ────────────────────────────────────────────────────────
 const TIPO_LABEL = {casa:'Casa','ac-lento':'AC lento','ac-rapido':'AC rápido','dc-fast':'DC rápido'};
 const HINTS = {
-  auto:    '<strong>Automático:</strong> perfil inferido pela velocidade média ao encerrar — &lt;40 → Urbano · 40–60 → Misto · &gt;60 → Estrada.',
+  auto:    '<strong>Automático:</strong> perfil inferido pela velocidade média em movimento — abaixo de 36 km/h → Urbano · 36 a 50 → Misto · 50 ou mais → Estrada.',
   urbano:  '<strong>Urbano:</strong> cidade, velocidade baixa, paradas frequentes.',
   misto:   '<strong>Misto:</strong> combinação de trechos urbanos e de rodovia.',
   estrada: '<strong>Estrada:</strong> rodovia, velocidade mais constante e elevada.'
@@ -2654,25 +2673,6 @@ function calcLogVel() {
     box.textContent = 'Informe km + horários para calcular velocidade média.';
   }
   previewLog();
-}
-
-function calcTrechoVel() { if(viagemAtiva) velFromTimes('va-km', timeToMin(viagemAtiva.horaUltimaPartida), 'va-hora-trecho','va-vel-calc','va-vel-hidden'); calcTrecho(); }
-
-function updateKmFeedback() {
-  const fb = document.getElementById('va-km-feedback');
-  if(!fb || !viagemAtiva) return;
-  const kmRaw = document.getElementById('va-km').value;
-  if(kmRaw === '') { fb.innerHTML = 'Aguardando número de km do odômetro...'; return; }
-  const km = parseFloat(kmRaw);
-  if(isNaN(km)) { fb.innerHTML = 'Aguardando número de km do odômetro...'; return; }
-  const kmInicioDa = viagemAtiva.kmInicioDa || 0;
-  const kmAcum = viagemAtiva.trechos.reduce((s,t)=>s+t.km,0);
-  const kmTrecho = km - kmInicioDa - kmAcum;
-  if(kmTrecho <= 0) {
-    fb.innerHTML = '<span style="color:var(--warn)">⚠ Isso daria '+kmTrecho.toFixed(1).replace('.',',')+' km neste trecho — confira o valor. Você digitou a distância deste trecho ou a leitura atual do odômetro?</span>';
-  } else {
-    fb.innerHTML = '= <strong>'+kmTrecho.toFixed(1).replace('.',',')+' km</strong> neste trecho';
-  }
 }
 
 // ─── PROFILES ─────────────────────────────────────────────────────────────────
@@ -2931,12 +2931,19 @@ function previewLog() {
   const kwh=(si-sf)*BATT*UTIL/100, ef=km/kwh, rangeEst=Math.round(BATT*UTIL*ef);
   const autTotal = !isNaN(aut)&&aut>0&&sf>0 ? Math.round(aut/sf*100) : null;   // autonomia do painel convertida para 100%
   const desn = lerDesn('f-desn');
+  const gMeta = (fDesnFonte === 'gpx' && gpxEstado && gpxEstado.resumo) ? { ganho: gpxEstado.resumo.ganho, perda: gpxEstado.resumo.perda } : null;
+  const rel = relevoDe({ desn, km, topo: logTopoVal, gpx: gMeta });
+  const kg = energiaRelevo(rel, logOcupVal), kp = kwh - kg, kpOk = kp >= 0.25*kwh;
+  const efPl = kpOk ? km/kp : ef, rangePl = Math.round(BATT*UTIL*efPl);
   let desnHtml = '';
-  if(desn) {
-    const kg = energiaDesnivel(desn, logOcupVal), kp = kwh - kg;
+  if(rel && kg) {
+    const oque = rel.fonte === 'gpx' ? `subiu ${rel.ganho} m e desceu ${rel.perda} m (GPX)`
+      : rel.fonte === 'botao' ? `desnível estimado pelo botão (${rel.net ? (rel.net>0?'+':'−')+Math.abs(Math.round(rel.net))+' m' : 'sobe e desce ' + Math.round(rel.ganho) + ' m'})`
+      : `desnível de ${desn>0?'+':'−'}${Math.abs(desn)} m`;
+    const efeito = kg > 0 ? `sem os ${kg.toFixed(2).replace('.',',')} kWh gastos com o relevo` : `devolvendo os ${(-kg).toFixed(2).replace('.',',')} kWh recuperados na descida`;
     desnHtml = `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:6px;padding:6px 8px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border)">
-      Desnível de ${desn>0?'+':'−'}${Math.abs(desn)} m: ${kg>0?'≈ '+kg.toFixed(2)+' kWh gastos para subir':'≈ '+(-kg).toFixed(2)+' kWh recuperados na descida'}.
-      ${kp >= 0.25*kwh ? `No plano, este trajeto seria ≈ <strong style="color:var(--text2)">${(kp/km*100).toFixed(1)} kWh/100km</strong> (${(km/kp).toFixed(2)} km/kWh) — é o valor usado para calibrar o modelo.` : 'O desconto ficou maior que o plausível para este trajeto; a viagem não entra na calibração. Confira o desnível e o SoC.'}
+      ${kpOk ? `Real: <strong style="color:var(--text2)">${(kwh/km*100).toFixed(1).replace('.',',')} kWh/100 km</strong>. Trajeto: ${oque}. ${efeito[0].toUpperCase()+efeito.slice(1)}, no plano seria ≈ <strong style="color:var(--text2)">${(kp/km*100).toFixed(1).replace('.',',')} kWh/100 km</strong> (${(km/kp).toFixed(2).replace('.',',')} km/kWh) — é o valor usado para calibrar o modelo.` : `Trajeto: ${oque}. O desconto ficou maior que o plausível para este trajeto; a viagem não entra na calibração. Confira o desnível e o SoC.`}
+      ${rel.fonte === 'botao' ? '<br>Para mais precisão, informe o desnível em metros; o botão representa só uma estimativa.' : ''}
     </div>`;
   }
   const ci = custoTrecho(kwh, document.getElementById('f-tipo').value, isNaN(tar)?null:tar, isNaN(tot)?null:tot);
@@ -2956,11 +2963,11 @@ function previewLog() {
   box.innerHTML=`<div class="g2" style="margin-bottom:8px">
     <div class="metric"><p class="metric-label">kWh consumidos</p><p class="metric-value">${kwh.toFixed(2)}<span class="metric-unit"> kWh</span></p></div>
     <div class="metric"><p class="metric-label">Eficiência</p><p class="metric-value">${ef.toFixed(2)}<span class="metric-unit"> km/kWh</span></p></div>
-    <div class="metric"><p class="metric-label">Autonomia extrap.</p><p class="metric-value">${rangeEst}<span class="metric-unit"> km</span></p></div>
+    <div class="metric"><p class="metric-label">Autonomia extrap.${efPl!==ef?' (no plano)':''}</p><p class="metric-value">${rangePl}<span class="metric-unit"> km</span></p></div>
     ${autTotal?`<div class="metric"><p class="metric-label">Aut. painel p/ 100%</p><p class="metric-value">${autTotal}<span class="metric-unit"> km</span></p></div>`:''}
     ${costKm?`<div class="metric"><p class="metric-label">Custo/km</p><p class="metric-value">R$${costKm}</p></div>`:''}
   </div>
-  ${autTotal?`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Painel (p/ 100%): ${autTotal} km vs. calculado: ${rangeEst} km (dif. ${Math.abs(autTotal-rangeEst)} km)</div>`:''}
+  ${autTotal?`<div style="font-size:10px;color:var(--text3);font-family:var(--mono)">Painel (p/ 100%): ${autTotal} km vs. calculado neste trajeto: ${rangeEst} km (dif. ${Math.abs(autTotal-rangeEst)} km)</div>`:''}
   ${painelCompareHtml}
   ${desnHtml}
   ${ecoLinhaHtml({km, socI:si, socF:sf, tipo:document.getElementById('f-tipo').value, tarifa:isNaN(tar)?null:tar, total:isNaN(tot)?null:tot})}`;
@@ -3022,273 +3029,331 @@ function confirmDel(id) {
   showToast('Viagem excluída.','info',3);
 }
 
-// ─── VIAGEM ATIVA ─────────────────────────────────────────────────────────────
+// ─── VIAGEM ATIVA (v61) ───────────────────────────────────────────────────────
+// Horários automáticos; condições definidas uma vez ao sair; distância pelo odômetro, pelo parcial do
+// painel ou pelo GPX importado ao final. A viagem em andamento fica guardada no aparelho (SK.va).
+let vaMetodo = 'odo', vaRecarga = false, vaDesnAuto = null;
+const VA_METODO_HINT = {
+  odo: 'A cada parada, digite a leitura do odômetro; o app calcula a distância do trecho. Se preferir, digite a distância do trecho (um número menor que o odômetro), que também vale.',
+  parcial: 'Zere o parcial (trip) do painel ao sair e a cada parada, e informe os km do trecho, com a casa decimal.',
+  gps: 'Grave o trajeto com um app de GPS (ex.: GPS Logger). Nas paradas, informe só o SoC; ao chegar, importe o GPX, que dá a distância, a velocidade e o relevo de cada trecho.'
+};
+function vaHora(ts) { return ts ? gpxHora(new Date(ts)) : '—'; }
+function vaNum(v, d) { return v == null || isNaN(v) ? '—' : gpxNum(v, d); }
+function vaGravar() { try { if (viagemAtiva) localStorage.setItem(SK.va, JSON.stringify(viagemAtiva)); else localStorage.removeItem(SK.va); } catch (e) {} }
+function vaKwhTrecho(x) { return (x.socI - x.socF) * vehicle.batt * vehicle.util / 100; }
+function setVaMetodo(m, btn) {
+  vaMetodo = m;
+  if (btn) { document.getElementById('va-metodo-ctrl').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  document.getElementById('va-metodo-hint').textContent = VA_METODO_HINT[m];
+  document.getElementById('va-odo-inicio-wrap').style.display = m === 'odo' ? 'block' : 'none';
+}
 function iniciarViagem() {
   const soc = parseFloat(document.getElementById('va-soc-inicio').value);
-  if(isNaN(soc)||soc<=0) { showToast('⚠ Informe o SoC inicial.','err',3); return; }
-  const hora = document.getElementById('va-hora-inicio').value;
-  const origem = document.getElementById('va-origem').value.trim();
-  const dest = document.getElementById('va-destino').value.trim();
-  const kmI  = parseFloat(document.getElementById('va-km-inicio').value)||0;
-  const modo = document.getElementById('va-modo-inicio').value;
-  viagemAtiva = {socInicio:soc, socAtual:soc, horaInicio:hora, horaUltimaPartida:hora||null,
-    origem, destino:dest, kmInicioDa:kmI, kmAcum:0, perfilManual:vaPerfil, trechos:[], modo};
-  // Limpa todos os campos do formulário de trecho, evitando que dados digitados
-  // (mas não registrados) numa viagem anterior "vazem" para esta nova viagem.
-  ['va-soc-now','va-km','va-soc-pos-recarga','va-aut-panel','va-ef-painel','va-temp-trecho',
-   'va-hora-trecho','va-dest-restante','va-tarifa','va-total-pago','va-posto','va-oper','va-local','va-desn'].forEach(id=>{
-    const el=document.getElementById(id); if(el) el.value='';
-  });
-  document.getElementById('va-modo-trecho').value='padrao';
-  document.getElementById('va-tipo').value='ac-lento';
-  vaAcVal=0.8; vaTrafVal=0; vaOcupVal=1; vaTopoVal=0;
-  ['va-ctrl-ac','va-ctrl-traf','va-ctrl-ocup','va-ctrl-topo'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active', id==='va-ctrl-ac'?i===1:i===0));
-  });
-  document.getElementById('va-vel-hidden').value='0';
-  document.getElementById('va-vel-calc').textContent='Informe km + horário para calcular velocidade.';
-  document.getElementById('va-km-feedback').innerHTML='Aguardando número de km do odômetro...';
-  document.getElementById('va-inicio-panel').style.display = 'none';
-  document.getElementById('va-ativa').style.display = 'block';
-  let label = '';
-  if(origem && dest) label = origem+' → '+dest;
-  else if(dest) label = '→ '+dest;
-  else if(origem) label = origem+' →';
-  document.getElementById('va-destino-label').textContent = label;
-  updateViagemStats(); updateTabBadge();
+  if (isNaN(soc) || soc <= 0 || soc > 100) { showToast('⚠ Informe o SoC ao sair.', 'err', 3); return; }
+  const odo = parseFloat(document.getElementById('va-odo-inicio').value);
+  if (vaMetodo === 'odo' && isNaN(odo)) { showToast('⚠ Informe o odômetro ao sair (ou escolha outra forma de medir a distância).', 'err', 5); return; }
+  const agora = Date.now();
+  viagemAtiva = { v: 2, inicioTs: agora, partidaTs: agora, socInicio: soc, socAtual: soc,
+    origem: document.getElementById('va-origem').value.trim(), destino: document.getElementById('va-destino').value.trim(),
+    metodo: vaMetodo, odoInicio: vaMetodo === 'odo' ? odo : null, odoUltimo: vaMetodo === 'odo' ? odo : null,
+    modo: document.getElementById('va-modo-inicio').value, ac: vaAcVal, ocup: vaOcupVal, traf: vaTrafVal,
+    perfilManual: vaPerfil, trechos: [], parado: null, encerrando: false, gpxNome: null };
+  vaGravar();
+  vaLimparForm();
+  vaMostrar();
   setStatus('Viagem ativa em andamento', true);
-  showToast('▶ Viagem iniciada! SoC: '+soc+'%.','ok',4);
+  showToast('▶ Viagem iniciada às ' + vaHora(agora) + '. SoC: ' + soc + '%.', 'ok', 4);
 }
-
-function calcTrecho() {
-  if(!viagemAtiva) return;
-  const sn = parseFloat(document.getElementById('va-soc-now').value);
-  const km = parseFloat(document.getElementById('va-km').value);
-  const ap = parseFloat(document.getElementById('va-aut-panel').value);
-  const dr = parseFloat(document.getElementById('va-dest-restante').value);
-  const res= document.getElementById('va-trecho-result');
-  const BATT=vehicle.batt;
-  const UTIL=vehicle.util;
-
-  if(isNaN(sn)||isNaN(km)) { res.style.display='none'; return; }
-  const kmInicioDa = viagemAtiva.kmInicioDa||0;
-  const kmAcum     = viagemAtiva.trechos.reduce((s,t)=>s+t.km,0);
-  const kmReal = Math.max(0.1, km - kmInicioDa - kmAcum);
-  const kwh=(viagemAtiva.socAtual-sn)*BATT*UTIL/100;
-  if(kwh<=0||kmReal<=0){res.style.display='none';return;}
-  const ef=(kmReal/kwh).toFixed(2);
-
-  const efPainel100 = parseFloat(document.getElementById('va-ef-painel').value);
-  let painelCompareHtml = '';
-  if(!isNaN(efPainel100) && efPainel100 > 0) {
-    const efPainelKmKwh = 100 / efPainel100;
-    const diffPct = ((parseFloat(ef) - efPainelKmKwh) / efPainelKmKwh * 100);
-    const diffSign = diffPct >= 0 ? '+' : '';
-    painelCompareHtml = `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-bottom:8px;padding:6px 8px;background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border)">
-      Painel: <strong style="color:var(--text2)">${efPainel100.toFixed(1)} kWh/100km</strong> (${efPainelKmKwh.toFixed(2)} km/kWh) vs. calculado: <strong style="color:var(--text2)">${ef} km/kWh</strong> — diferença de <strong style="color:${Math.abs(diffPct)<10?'var(--green-light)':'var(--warn)'}">${diffSign}${diffPct.toFixed(1)}%</strong>
-    </div>`;
-  }
-
-  let html=`<div class="g3" style="margin-bottom:8px">
-    <div class="metric"><p class="metric-label">kWh consumidos</p><p class="metric-value">${kwh.toFixed(2)}<span class="metric-unit">kWh</span></p></div>
-    <div class="metric"><p class="metric-label">Eficiência</p><p class="metric-value">${ef}<span class="metric-unit">km/kWh</span></p></div>
-    <div class="metric"><p class="metric-label">Distância trecho</p><p class="metric-value">${kmReal.toFixed(1)}<span class="metric-unit">km</span></p></div>
-  </div>${painelCompareHtml}`;
-
-  if(!isNaN(dr)&&dr>0) {
-    const kwhNeeded=dr/parseFloat(ef), kwhNow=sn*BATT*UTIL/100;
-    const kwhMarg=margin/100*BATT*UTIL;
-    const kwhAdd=Math.max(0,kwhNeeded+kwhMarg-kwhNow);
-    const socTgt=Math.round(Math.min(95,(sn*BATT*UTIL/100+kwhAdd)/(BATT*UTIL)*100));
-    html+=`<div style="font-size:12px;color:var(--text2);margin-bottom:8px;font-family:var(--mono)">
-      Faltam: <strong style="color:var(--text)">${dr} km</strong> · 
-      Energia necessária: <strong style="color:var(--text)">${kwhNeeded.toFixed(1)} kWh</strong> + ${kwhMarg.toFixed(1)} kWh margem →
-      ${kwhAdd>0?`Carregar <strong style="color:var(--green-light)">${kwhAdd.toFixed(1)} kWh</strong> (até ${socTgt}%)`:'<strong style="color:var(--green-light)">Carga suficiente ✓</strong>'}
-    </div>`;
-    // bar
-    const usedW=Math.round((viagemAtiva.socInicio-sn)), nowW=sn, addW=kwhAdd>0?Math.round(kwhAdd/(BATT*UTIL)*100):0, margW=margin;
-    document.getElementById('va-rv-used').style.width=usedW+'%';
-    document.getElementById('va-rv-now').style.width=nowW+'%';
-    document.getElementById('va-rv-add').style.width=addW+'%';
-    document.getElementById('va-rv-marg').style.width=margW+'%';
-    document.getElementById('va-rv-rest').style.width=Math.max(0,100-usedW-nowW-addW-margW)+'%';
-    document.getElementById('va-lnow').textContent=sn+'%';
-    document.getElementById('va-ltgt').textContent=socTgt?socTgt+'%':'';
-  }
-  document.getElementById('va-trecho-metrics').innerHTML=html;
-  res.style.display='block';
+function vaLimparForm() {
+  ['va-soc-now', 'va-km', 'va-local', 'va-ef-painel', 'va-dest-restante', 'va-soc-pos-recarga', 'va-total-pago', 'va-posto', 'va-oper'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  document.getElementById('va-tipo').value = 'dc-fast';
+  vaRecarga = false; document.getElementById('va-recarga-tog').classList.remove('on'); document.getElementById('va-recarga-body').style.display = 'none';
+  vaDesnAuto = null; document.getElementById('va-local-rec').textContent = '';
+  document.getElementById('va-trecho-result').style.display = 'none';
+  document.getElementById('va-fb').textContent = '';
 }
-
-function addTrecho() {
-  if(!viagemAtiva) return;
-  const sn  = parseFloat(document.getElementById('va-soc-now').value);
-  const km  = parseFloat(document.getElementById('va-km').value);
-  const hora= document.getElementById('va-hora-trecho').value;
-  const vel = parseFloat(document.getElementById('va-vel-hidden').value)||null;
-  const fb  = document.getElementById('va-fb');
-  if(isNaN(sn)||isNaN(km)||sn<0) { showToast('⚠ Informe SoC atual e km percorridos.','err',3); return; }
-  const socPosRecargaRaw = document.getElementById('va-soc-pos-recarga').value;
-  let socPosRecarga = null;
-  if(socPosRecargaRaw !== '') {
-    const spr = parseFloat(socPosRecargaRaw);
-    if(isNaN(spr) || spr<=sn || spr>100) {
-      showToast('⚠ SoC após recarga deve ser maior que o SoC de chegada e até 100%.','err',5);
-      return;
-    }
-    socPosRecarga = spr;
-  }
-  const kmInicioDa=viagemAtiva.kmInicioDa||0;
-  const kmAcum=viagemAtiva.trechos.reduce((s,t)=>s+t.km,0);
-  const kmReal=Math.max(0.1,km-kmInicioDa-kmAcum);
-  const kwhTrechoCheck=(viagemAtiva.socAtual-sn)*vehicle.batt*vehicle.util/100;
-  const totalPagoCheck=parseFloat(document.getElementById('va-total-pago').value)||0;
-  if(kmReal<1 && (kwhTrechoCheck>2 || totalPagoCheck>5)) {
-    showToast("⚠ Distância muito pequena para os valores informados: confira o campo 'Km total percorrido'",'err',6);
-  }
-  const modoTrecho=document.getElementById('va-modo-trecho').value;
-  const tempTrecho=parseFloat(document.getElementById('va-temp-trecho').value)||null;
-  viagemAtiva.trechos.push({
-    n:viagemAtiva.trechos.length+1, socI:viagemAtiva.socAtual, socF:sn, socPosRecarga,
-    km:parseFloat(kmReal.toFixed(1)), autPanel:parseFloat(document.getElementById('va-aut-panel').value)||null,
-    efPainel:parseFloat(document.getElementById('va-ef-painel').value)||null,
-    vel, destRestante:parseFloat(document.getElementById('va-dest-restante').value)||null,
-    tipo:document.getElementById('va-tipo').value, tarifa:parseFloat(document.getElementById('va-tarifa').value)||null,
-    total:parseFloat(document.getElementById('va-total-pago').value)||null,
-    posto:document.getElementById('va-posto').value.trim(), oper:document.getElementById('va-oper').value.trim(),
-    hora, modo:modoTrecho,
-    temp:tempTrecho, ac:vaAcVal, traf:vaTrafVal, ocup:vaOcupVal, topo:vaTopoVal, desn:lerDesn('va-desn'), local:document.getElementById('va-local').value.trim()||null
-  });
-  vaDesnManual = false; delete document.getElementById('va-desn').dataset.auto; document.getElementById('va-local-rec').textContent = '';
-  viagemAtiva.socAtual = (socPosRecarga!=null) ? socPosRecarga : sn;
-  if(hora) viagemAtiva.horaUltimaPartida=hora;
-  ['va-soc-now','va-km','va-aut-panel','va-ef-painel','va-hora-trecho','va-dest-restante','va-tarifa','va-total-pago','va-posto','va-oper','va-temp-trecho','va-soc-pos-recarga','va-desn','va-local'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('va-km-feedback').innerHTML='Aguardando número de km do odômetro...';
-  document.getElementById('va-modo-trecho').value='padrao';
-  // Reset condições do trecho para o padrão — cada trecho começa "limpo"
-  vaAcVal=0.8; vaTrafVal=0; vaOcupVal=1; vaTopoVal=0;
-  ['va-ctrl-ac','va-ctrl-traf','va-ctrl-ocup','va-ctrl-topo'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active', id==='va-ctrl-ac'?i===1:i===0));
-  });
-  document.getElementById('va-trecho-titulo').textContent='Trecho '+(viagemAtiva.trechos.length+1)+' — em andamento';
-  document.getElementById('va-trecho-result').style.display='none';
-  document.getElementById('va-vel-calc').textContent='Informe km + horário para calcular velocidade.';
-  document.getElementById('va-vel-hidden').value=0;
-  fb.textContent='';
-  showToast('✓ Trecho '+viagemAtiva.trechos.length+' registrado!','ok',5);
+function vaToggleRecarga() {
+  vaRecarga = !vaRecarga;
+  document.getElementById('va-recarga-tog').classList.toggle('on', vaRecarga);
+  document.getElementById('va-recarga-body').style.display = vaRecarga ? 'block' : 'none';
+}
+// Mostra o painel certo (início, em andamento ou resumo final) conforme o estado
+function vaMostrar() {
+  const va = viagemAtiva;
+  document.getElementById('va-inicio-panel').style.display = va ? 'none' : 'block';
+  document.getElementById('va-ativa').style.display = va && !va.encerrando ? 'block' : 'none';
+  document.getElementById('va-fim').style.display = va && va.encerrando ? 'block' : 'none';
+  if (!va) { updateTabBadge(); return; }
+  if (va.encerrando) { vaRenderFim(); updateTabBadge(); return; }
+  const o = va.origem, d = va.destino;
+  document.getElementById('va-destino-label').textContent = (o && d ? o + ' → ' + d : d ? '→ ' + d : o ? o + ' →' : '') + ' · saída ' + vaHora(va.inicioTs);
+  document.getElementById('va-perfil-badge').innerHTML = va.perfilManual !== 'auto' ? `<span class="tag tag-${va.perfilManual}">${va.perfilManual}</span>` : '';
+  document.getElementById('va-trecho-titulo').textContent = 'Parada ' + (va.trechos.length + 1) + ' (ou chegada)';
+  const kmW = document.getElementById('va-km-wrap'), kmL = document.getElementById('va-km-label'), kmI = document.getElementById('va-km');
+  kmW.style.display = va.metodo === 'gps' ? 'none' : 'block';
+  kmL.textContent = va.metodo === 'odo' ? 'Odômetro agora (km)' : 'Km deste trecho (parcial)';
+  kmI.placeholder = va.metodo === 'odo' ? 'ex: ' + Math.round((va.odoUltimo || 0) + 150) : 'ex: 152.4';
+  updateKmFeedback();
+  const p = va.parado;
+  document.getElementById('va-parado').style.display = p ? 'block' : 'none';
+  if (p) document.getElementById('va-parado-txt').innerHTML = `⏸ Parado${p.local ? ' em <strong>' + escH(p.local) + '</strong>' : ''} desde <strong>${vaHora(p.desde)}</strong>${p.recarga ? ', recarregando' : ''}. Ao sair, toque em <em>Retomar viagem</em> para marcar o horário de partida do próximo trecho.`;
   updateViagemStats(); renderTrechos();
 }
-
+// Distância digitada no formulário → km do trecho (null se ainda não dá para saber)
+function vaKmDoForm() {
+  const va = viagemAtiva; if (!va || va.metodo === 'gps') return null;
+  const v = parseFloat(document.getElementById('va-km').value); if (isNaN(v) || v <= 0) return null;
+  if (va.metodo === 'parcial') return { km: v, odo: null, como: 'parcial' };
+  if (v >= va.odoUltimo) return { km: +(v - va.odoUltimo).toFixed(1), odo: v, como: 'odo' };
+  return { km: v, odo: +(va.odoUltimo + v).toFixed(1), como: 'trecho' };   // número menor que o odômetro: é a distância do trecho
+}
+function updateKmFeedback() {
+  const fb = document.getElementById('va-km-feedback'); if (!fb || !viagemAtiva) return;
+  const va = viagemAtiva, r = vaKmDoForm();
+  if (va.metodo === 'gps') { fb.innerHTML = ''; return; }
+  if (!r) { fb.innerHTML = va.metodo === 'odo' ? 'Último registro: ' + vaNum(va.odoUltimo, 1) + ' km no odômetro.' : 'Informe os km do trecho.'; return; }
+  if (r.km < 0.5) { fb.innerHTML = '<span style="color:var(--warn)">⚠ Distância de ' + vaNum(r.km, 1) + ' km neste trecho — confira o valor.</span>'; return; }
+  fb.innerHTML = '= <strong>' + vaNum(r.km, 1) + ' km</strong> neste trecho' + (r.como === 'trecho' ? ' (menor que o odômetro: lido como a distância do trecho)' : '');
+}
+function calcTrecho() {
+  const va = viagemAtiva, res = document.getElementById('va-trecho-result'); if (!va || !res) return;
+  const sn = parseFloat(document.getElementById('va-soc-now').value), r = vaKmDoForm();
+  if (isNaN(sn) || sn >= va.socAtual) { res.style.display = 'none'; return; }
+  const BATT = vehicle.batt, UTIL = vehicle.util, kwh = (va.socAtual - sn) * BATT * UTIL / 100;
+  let html = `<div style="font-size:11px;color:var(--text2);font-family:var(--mono);line-height:1.7">Trecho: <strong>${kwh.toFixed(2).replace('.', ',')} kWh</strong>`;
+  let ef = null;
+  if (r && r.km > 0) { ef = r.km / kwh; html += ` · ${vaNum(r.km, 1)} km · <strong>${vaNum(ef, 2)} km/kWh</strong>`; }
+  const efP = parseFloat(document.getElementById('va-ef-painel').value);
+  if (ef && !isNaN(efP) && efP > 0) { const dp = (ef - 100 / efP) / (100 / efP) * 100; html += ` · painel ${vaNum(100 / efP, 2)} (${dp >= 0 ? '+' : ''}${dp.toFixed(1).replace('.', ',')}%)`; }
+  const dr = parseFloat(document.getElementById('va-dest-restante').value);
+  if (!isNaN(dr) && dr > 0) {
+    const efUso = ef || (va.trechos.length ? va.trechos.filter(x => x.km > 0).reduce((s, x) => s + x.km, 0) / Math.max(0.1, va.trechos.filter(x => x.km > 0).reduce((s, x) => s + vaKwhTrecho(x), 0)) : null);
+    if (efUso) {
+      const need = dr / efUso, marg = plMargem / 100 * BATT * UTIL, add = Math.max(0, need + marg - sn * BATT * UTIL / 100);
+      const tgt = Math.round(Math.min(100, (sn * BATT * UTIL / 100 + add) / (BATT * UTIL) * 100));
+      html += `<br>Faltam ${dr} km: ≈ ${need.toFixed(1).replace('.', ',')} kWh + margem de ${plMargem}% → ${add > 0 ? `<strong style="color:var(--green-light)">carregar até ~${tgt}%</strong>` : '<strong style="color:var(--green-light)">carga suficiente ✓</strong>'}`;
+    }
+  }
+  document.getElementById('va-trecho-metrics').innerHTML = html + '</div>';
+  res.style.display = 'block';
+}
+function addTrecho(final) {
+  const va = viagemAtiva; if (!va) return;
+  const sn = parseFloat(document.getElementById('va-soc-now').value);
+  if (isNaN(sn) || sn < 0 || sn > 100) { showToast('⚠ Informe o SoC agora.', 'err', 3); return; }
+  if (sn > va.socAtual) { showToast('⚠ O SoC agora está maior que o da saída deste trecho (' + va.socAtual + '%). Se recarregou, informe o SoC de chegada e marque "Recarreguei aqui".', 'err', 7); return; }
+  const r = vaKmDoForm();
+  if (va.metodo !== 'gps' && !r) { showToast(va.metodo === 'odo' ? '⚠ Informe o odômetro agora (ou a distância do trecho).' : '⚠ Informe os km do trecho.', 'err', 4); return; }
+  let socPos = null;
+  if (vaRecarga && !final) {
+    socPos = parseFloat(document.getElementById('va-soc-pos-recarga').value);
+    if (isNaN(socPos) || socPos <= sn || socPos > 100) { showToast('⚠ SoC depois da recarga deve ser maior que o SoC de chegada e até 100%.', 'err', 5); return; }
+  }
+  const agora = Date.now(), local = document.getElementById('va-local').value.trim() || null;
+  const x = { n: va.trechos.length + 1, socI: va.socAtual, socF: sn, socPosRecarga: socPos,
+    km: r ? r.km : null, kmFonte: r ? r.como : null, t0: va.partidaTs || null, t1: agora,
+    local, desn: vaDesnAuto, efPainel: parseFloat(document.getElementById('va-ef-painel').value) || null,
+    destRestante: parseFloat(document.getElementById('va-dest-restante').value) || null,
+    tipo: socPos != null ? document.getElementById('va-tipo').value : null,
+    total: socPos != null ? (parseFloat(document.getElementById('va-total-pago').value) || null) : null, tarifa: null,
+    posto: socPos != null ? document.getElementById('va-posto').value.trim() : '', oper: socPos != null ? document.getElementById('va-oper').value.trim() : '',
+    modo: va.modo, ac: va.ac, ocup: va.ocup, traf: va.traf, topo: 0, temp: null, vel: null };
+  va.trechos.push(x);
+  if (r && r.odo != null) va.odoUltimo = r.odo;
+  else if (r && va.metodo === 'odo') va.odoUltimo = +(va.odoUltimo + r.km).toFixed(1);
+  va.socAtual = socPos != null ? socPos : sn;
+  vaLimparForm();
+  if (final) { va.encerrando = true; va.parado = null; va.partidaTs = null; vaGravar(); vaMostrar(); window.scrollTo(0, 0); showToast('🏁 Chegada às ' + vaHora(agora) + '. Confira o resumo e salve.', 'ok', 5); return; }
+  va.parado = { desde: agora, local, recarga: socPos != null }; va.partidaTs = null;
+  vaGravar(); vaMostrar();
+  showToast('✓ Parada ' + x.n + ' registrada às ' + vaHora(agora) + '.', 'ok', 4);
+}
+function vaRetomar() {
+  const va = viagemAtiva; if (!va) return;
+  va.partidaTs = Date.now(); va.parado = null; vaGravar(); vaMostrar();
+  showToast('▶ Partida às ' + vaHora(va.partidaTs) + '.', 'ok', 3);
+}
+function vaDesfazerChegada() {
+  const va = viagemAtiva; if (!va || !va.trechos.length) return;
+  if (!confirm('Voltar à viagem em andamento? O registro da chegada é desfeito (o SoC volta ao da saída deste trecho).')) return;
+  const x = va.trechos.pop();
+  va.socAtual = x.socI; va.partidaTs = x.t0; va.encerrando = false; va.parado = null;
+  if (va.metodo === 'odo' && x.km != null && x.kmFonte !== 'gps') va.odoUltimo = +(va.odoUltimo - x.km).toFixed(1);
+  vaGravar(); vaMostrar();
+}
+function vaDescartar() {
+  if (!confirm('Descartar esta viagem? Nada será salvo no Histórico.')) return;
+  viagemAtiva = null; vaPerfil = 'auto'; vaGravar(); resetVaUI();
+}
 function updateViagemStats() {
-  if(!viagemAtiva) return;
-  const t=viagemAtiva.trechos;
-  const tk=t.reduce((s,x)=>s+x.km,0), tw=t.reduce((s,x)=>s+(x.socI-x.socF)*vehicle.batt*vehicle.util/100,0);
-  const cards=document.getElementById('va-summary-cards');
-  if(cards) cards.style.display=t.length>0?'block':'none';
-  document.getElementById('va-soc-i-show').innerHTML=viagemAtiva.socAtual+'<span class="metric-unit">%</span>';
-  document.getElementById('va-n-trechos').textContent=t.length;
-  document.getElementById('va-km-total').innerHTML=tk.toFixed(1)+'<span class="metric-unit">km</span>';
-  document.getElementById('va-ef-total').textContent=tw>0?(tk/tw).toFixed(2):'—';
+  if (!viagemAtiva) return;
+  const t = viagemAtiva.trechos, ck = t.filter(x => x.km > 0);
+  const tk = ck.reduce((s, x) => s + x.km, 0), tw = ck.reduce((s, x) => s + vaKwhTrecho(x), 0);
+  document.getElementById('va-soc-i-show').innerHTML = viagemAtiva.socAtual + '<span class="metric-unit">%</span>';
+  document.getElementById('va-n-trechos').textContent = t.length;
+  document.getElementById('va-km-total').innerHTML = viagemAtiva.metodo === 'gps' ? '<span style="font-size:12px">pelo GPX</span>' : tk.toFixed(1) + '<span class="metric-unit">km</span>';
+  document.getElementById('va-ef-total').textContent = tw > 0 && tk > 0 ? (tk / tw).toFixed(2) : '—';
   updateTabBadge();
 }
-
 function updateTabBadge() {
-  const tab=document.getElementById('tab-rota');
-  if(viagemAtiva&&viagemAtiva.trechos.length>0) tab.innerHTML='Viagem ativa <span class="tab-badge">'+viagemAtiva.trechos.length+'</span>';
-  else if(viagemAtiva) tab.innerHTML='Viagem ativa <span class="tab-badge">●</span>';
-  else tab.textContent='Viagem ativa';
+  const tab = document.getElementById('tab-rota');
+  if (viagemAtiva && viagemAtiva.trechos.length > 0) tab.innerHTML = 'Viagem ativa <span class="tab-badge">' + viagemAtiva.trechos.length + '</span>';
+  else if (viagemAtiva) tab.innerHTML = 'Viagem ativa <span class="tab-badge">●</span>';
+  else tab.textContent = 'Viagem ativa';
 }
-
+function vaLinhaTrecho(x, i, va) {
+  const de = i === 0 ? (va.origem || 'saída') : (va.trechos[i - 1].local || 'parada ' + i), ate = x.local || (i === va.trechos.length - 1 && va.encerrando ? 'chegada' : 'parada ' + x.n);
+  const kwh = vaKwhTrecho(x), ef = x.km > 0 && kwh > 0 ? x.km / kwh : null;
+  const rx = relevoDe(x), kg = energiaRelevo(rx, x.ocup), kp = kwh - kg;
+  const efPl = ef && kg && kp >= 0.25 * kwh ? x.km / kp : null;
+  const partes = [x.t0 ? vaHora(x.t0) + '–' + vaHora(x.t1) : 'chegada ' + vaHora(x.t1), x.socI + '%→' + x.socF + '%', kwh.toFixed(1).replace('.', ',') + ' kWh',
+    ef ? vaNum(ef, 2) + ' km/kWh' : '', efPl ? 'no plano ' + vaNum(efPl, 2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
+    rx && rx.fonte === 'gpx' ? '↑' + rx.ganho + ' ↓' + rx.perda + ' m' : (x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : '')].filter(Boolean);
+  return { de, ate, partes, kwh };
+}
 function renderTrechos() {
-  const panel=document.getElementById('va-trechos-panel');
-  const list=document.getElementById('va-trechos-list');
-  if(!viagemAtiva||!viagemAtiva.trechos.length){panel.style.display='none';return;}
-  panel.style.display='block';
-  list.innerHTML=viagemAtiva.trechos.map(t=>{
-    const kwh=(t.socI-t.socF)*vehicle.batt*vehicle.util/100, ef=(t.km/kwh).toFixed(2);
-    const ct=custoTrecho(kwh,t.tipo,t.tarifa,t.total);
-    const topoLabel={0:'',1:'Subida','-1':'Descida',0.5:'Misto'};
-    const condParts=[];
-    if(t.ocup&&t.ocup>1) condParts.push(t.ocup+' ocup.');
-    if(t.topo&&t.topo!==0) condParts.push(topoLabel[t.topo]||'');
-    if(t.desn) condParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
-    if(t.temp!=null) condParts.push(t.temp+'°C');
-    const condStr=condParts.join(' · ');
-    return`<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${t.n}</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${t.socI}%→${t.socF}%</span></div>
-    <div class="trecho-meta"><span>${t.km}km</span><span>${kwh.toFixed(1)}kWh</span><span>${ef}km/kWh</span>${t.efPainel?'<span>painel: '+(100/t.efPainel).toFixed(2)+'km/kWh</span>':''}${t.vel?'<span>'+t.vel.toFixed(0)+'km/h</span>':''}${ct?'<span>R$'+ct.c.toFixed(2)+'</span>':''}${t.posto?'<span>'+t.posto+'</span>':''}</div>
-    ${t.socPosRecarga!=null?'<div style="font-size:10px;color:var(--green-light);font-family:var(--mono);margin-top:4px">⚡ Recarregado até '+t.socPosRecarga+'% antes do próximo trecho</div>':''}
-    ${condStr?'<div style="font-size:10px;color:var(--text3);font-family:var(--mono);opacity:0.75;margin-top:4px">'+condStr+'</div>':''}</div>`;
-  }).join('') + ecoLinhaHtml({km:viagemAtiva.trechos.reduce((s,x)=>s+x.km,0), trechos:viagemAtiva.trechos});
+  const panel = document.getElementById('va-trechos-panel'), list = document.getElementById('va-trechos-list');
+  const va = viagemAtiva;
+  if (!va || !va.trechos.length) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  list.innerHTML = va.trechos.map((x, i) => {
+    const L = vaLinhaTrecho(x, i, va);
+    return `<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${x.n}: ${escH(L.de)} → ${escH(L.ate)}</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${x.km != null ? vaNum(x.km, 1) + ' km' : 'km pelo GPX'}</span></div>
+    <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}${x.posto ? '<span>' + escH(x.posto) + '</span>' : ''}</div>
+    ${x.socPosRecarga != null ? '<div style="font-size:10px;color:var(--green-light);font-family:var(--mono);margin-top:4px">⚡ Recarregado até ' + x.socPosRecarga + '%</div>' : ''}</div>`;
+  }).join('');
 }
-
-function encerrarViagem() {
-  if(!viagemAtiva||!viagemAtiva.trechos.length) { if(confirm('Nenhum trecho. Cancelar viagem?')){viagemAtiva=null;vaPerfil='auto';resetVaUI();}return; }
-  const t=viagemAtiva.trechos;
-  const tk=t.reduce((s,x)=>s+x.km,0), tw=t.reduce((s,x)=>s+(x.socI-x.socF)*vehicle.batt*vehicle.util/100,0);
-  const confMsg='Encerrar viagem com '+tk.toFixed(1)+' km em '+t.length+' trecho'+(t.length>1?'s':'')+'?\n('+ecoTextoCurto({km:tk,trechos:t})+')\n\n'+
-    'Se você ainda não registrou a chegada ao destino final, toque em Cancelar e registre o último trecho antes de encerrar.';
-  if(!confirm(confMsg)) return;
-  const vls=t.filter(x=>x.vel&&x.hora);
-  const avgVel=vls.length?vls.reduce((s,x)=>s+x.vel,0)/vls.length:null;
-  const velCalcFinal=vls.length>0;
-  const perfilFinal=viagemAtiva.perfilManual==='auto'?(avgVel?inferirPerfil(avgVel):'misto'):viagemAtiva.perfilManual;
-  const velFinal=avgVel||velFallback(perfilFinal);
-  const fonte=viagemAtiva.perfilManual==='auto'?' (inferido)':' (manual)';
-  let tc=0,hc=false;
-  t.forEach(x=>{const k=(x.socI-x.socF)*vehicle.batt*vehicle.util/100;const r=custoTrecho(k,x.tipo,x.tarifa,x.total);if(r){tc+=r.c;hc=true;}});
-  const postos=t.filter(x=>x.posto).map(x=>x.posto).join(' → ');
-  const modos=t.map(x=>x.modo||'padrao');
-  const modoFinal=modos.length===1?modos[0]:(modos.every(m=>m===modos[0])?modos[0]:'misto');
-
-  // ── Agregação das condições por trecho (cada trecho pode ter valores diferentes) ──
-  // kWh de cada trecho, usado como peso para médias de AC/Tráfego
-  const trechoKwh = t.map(x=>(x.socI-x.socF)*vehicle.batt*vehicle.util/100);
-  const totalKwh  = trechoKwh.reduce((s,k)=>s+k,0) || 1;
-
-  // AC e Tráfego: média ponderada pela energia consumida em cada trecho
-  const acFinal   = t.reduce((s,x,i)=>s+(x.ac??0.8)*trechoKwh[i],0) / totalKwh;
-  const trafFinal = t.reduce((s,x,i)=>s+(x.traf??0)*trechoKwh[i],0) / totalKwh;
-
-  // Ocupantes: usa o valor máximo observado (cenário mais conservador para planejamento)
-  const ocupFinal = Math.max(...t.map(x=>x.ocup||1));
-
-  // Topografia: se todos os trechos coincidem, usa esse valor; senão, marca como "misto" (0.5)
-  const topos = t.map(x=>x.topo??0);
-  const topoFinal = topos.every(tp=>tp===topos[0]) ? topos[0] : 0.5;
-
-  // Temperatura: média simples dos trechos que informaram valor
-  const temps = t.map(x=>x.temp).filter(tp=>tp!=null && !isNaN(tp));
-  const tempFinal = temps.length ? temps.reduce((s,v)=>s+v,0)/temps.length : 25;
-
-  trips.push({id:Date.now(),data:new Date().toISOString().slice(0,10),perfil:perfilFinal,modo:modoFinal,
-    orig:viagemAtiva.origem||'',dest:viagemAtiva.destino||'',
-    socI:viagemAtiva.socInicio,socF:viagemAtiva.socAtual,km:tk,kwhReal:tw,autR:null,vel:velFinal,velCalc:velCalcFinal,
-    temp:tempFinal,ac:acFinal,traf:trafFinal,ocup:ocupFinal,topo:topoFinal,desn:t.every(x=>x.desn!=null)?t.reduce((s,x)=>s+x.desn,0):null,tipo:t[t.length-1].tipo||'ac-rapido',tarifa:hc?tc/tw:null,total:hc?tc:null,
-    posto:postos,mun:'',oper:'',obs:((viagemAtiva.origem||viagemAtiva.destino)?((viagemAtiva.origem||'')+' → '+(viagemAtiva.destino||'')).trim()+' ':'')+'('+t.length+' trecho'+(t.length>1?'s':'')+', '+perfilFinal+fonte+')',trechos:t});
-  localStorage.setItem(SK.trips, JSON.stringify(trips));
-  computeCalib(); viagemAtiva=null; vaPerfil='auto'; resetVaUI(); updateCalc();
-  showToast('✓ Viagem encerrada e salva! Perfil: '+perfilFinal+' '+fonte+' · '+ecoTextoCurto({km:tk,trechos:t}),'ok',7);
-  setStatus(trips.length+(trips.length===1?' viagem registrada':' viagens registradas'));
+// ── Resumo final: km editáveis, GPX opcional (obrigatório se a distância for pelo GPS) ──
+function vaRenderFim() {
+  const va = viagemAtiva, t = va.trechos;
+  const ultimo = t[t.length - 1], dest = document.getElementById('va-fim-dest');
+  if (!dest.value) dest.value = (ultimo && ultimo.local) || va.destino || '';
+  document.getElementById('va-fim-resumo').innerHTML = `Saída ${vaHora(va.inicioTs)} · chegada ${vaHora(ultimo.t1)} · ${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%` +
+    (va.metodo === 'gps' ? '' : '<br>Confira os km de cada trecho; dá para corrigir aqui.');
+  document.getElementById('va-fim-trechos').innerHTML = t.map((x, i) => {
+    const L = vaLinhaTrecho(x, i, va);
+    const g = x.gps ? `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px">GPX: ${vaNum(x.gps.km, 1)} km · ${Math.round(x.gps.vMed)} km/h em movimento${x.gps.perdMin ? ' · sinal perdido ' + x.gps.perdMin + ' min' : ''}</div>` : '';
+    return `<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${x.n}: ${escH(L.de)} → ${escH(L.ate)}</span></div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="number" step="0.1" min="0" value="${x.km != null ? x.km : ''}" placeholder="km" style="width:110px" oninput="vaFimKm(${i},this.value)"><span style="font-size:11px;color:var(--text3);font-family:var(--mono)">km${x.kmFonte === 'gps' ? ' (GPX)' : ''}</span></div>
+      <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${g}</div>`;
+  }).join('');
+  document.getElementById('va-gpx-hint').textContent = va.metodo === 'gps'
+    ? 'Distância pelo GPS: importe o GPX gravado durante a viagem. Ele é dividido pelos horários das paradas e dá a distância, a velocidade e as subidas e descidas de cada trecho. As coordenadas não são guardadas.'
+    : 'Opcional: com o GPX, o app usa a velocidade em movimento e as subidas e descidas de cada trecho (os km continuam os seus). As coordenadas não são guardadas.';
+  vaFimEco();
 }
-
-function resetVaUI() {
-  document.getElementById('va-inicio-panel').style.display='block';
-  document.getElementById('va-ativa').style.display='none';
-  ['va-soc-inicio','va-hora-inicio','va-origem','va-destino','va-km-inicio'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('va-km-inicio').value=0;
-  document.getElementById('va-modo-inicio').value='padrao';
-  document.getElementById('va-soc-inicio').value=100;
-  document.getElementById('va-perfil-ctrl').querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
-  document.getElementById('va-perfil-hint').innerHTML=HINTS['auto'];
-  // Reset condições do trecho para o padrão, evitando vazamento entre viagens
-  vaAcVal=0.8; vaTrafVal=0; vaOcupVal=1; vaTopoVal=0;
-  ['va-ctrl-ac','va-ctrl-traf','va-ctrl-ocup','va-ctrl-topo'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active', id==='va-ctrl-ac'?i===1:i===0));
+function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaFimEco(); }
+function vaFimEco() {
+  const t = viagemAtiva.trechos, el = document.getElementById('va-fim-eco');
+  el.innerHTML = t.every(x => x.km > 0) ? ecoLinhaHtml({ km: t.reduce((s, x) => s + x.km, 0), trechos: t }) : '';
+}
+function vaGpxArquivo(input) {
+  const f = input.files && input.files[0]; input.value = '';
+  if (!f) return;
+  if (f.size > 50 * 1024 * 1024) { showToast('⚠ Arquivo grande demais (máx. 50 MB).', 'err', 5); return; }
+  const rd = new FileReader();
+  rd.onload = () => vaGpxAplicar(f.name, String(rd.result || ''));
+  rd.onerror = () => showToast('⚠ Não foi possível ler o arquivo.', 'err', 5);
+  rd.readAsText(f);
+}
+// Divide o GPX pelos horários em que as paradas foram registradas: em cada parada, corta no meio do
+// tempo parado detectado no GPX mais próximo do registro (até 20 min); sem horários, usa as paradas de 10 min ou mais, em ordem.
+function vaGpxDividir(pts, t) {
+  const n = t.length, cortes = [];
+  const par = gpxParadas(pts, 120);
+  if (t.every(x => x.t1)) {
+    for (let i = 0; i < n - 1; i++) {
+      const T = t[i].t1; let best = null, bd = 20 * 60000;
+      par.forEach(p => { const d = T < p.t0 ? p.t0 - T : T > p.t1 ? T - p.t1 : 0; if (d < bd) { bd = d; best = p; } });
+      cortes.push(best ? (best.t0 + best.t1) / 2 : T);
+    }
+  } else {
+    const longas = par.filter(p => p.t1 - p.t0 >= 600000);
+    if (longas.length < n - 1) return null;
+    for (let i = 0; i < n - 1; i++) cortes.push((longas[i].t0 + longas[i].t1) / 2);
+  }
+  const segs = []; let a = -Infinity;
+  for (let i = 0; i < n; i++) { const b = i < n - 1 ? cortes[i] : Infinity; segs.push(pts.filter(p => p.t >= a && p.t <= b)); a = b; }
+  return segs;
+}
+function vaGpxAplicar(nome, texto) {
+  const va = viagemAtiva; if (!va) return;
+  let pts = gpxLerPontos(texto);
+  if (!pts || pts.length < 2) { showToast('⚠ Este arquivo não parece ser um GPX válido com horários.', 'err', 6); return; }
+  const fim = va.trechos[va.trechos.length - 1].t1, ini = va.inicioTs;
+  const dentro = pts.filter(p => p.t >= ini - 15 * 60000 && p.t <= fim + 15 * 60000);
+  const info = document.getElementById('va-gpx-info'), avisos = [];
+  if (dentro.length >= 10) { if (dentro.length < pts.length) avisos.push('O arquivo tem pontos fora do horário da viagem; usei só os de ' + vaHora(ini - 15 * 60000) + ' a ' + vaHora(fim + 15 * 60000) + '.'); pts = dentro; }
+  else avisos.push('O horário do GPX não coincide com o da viagem; usei o arquivo inteiro. Confira se é o trajeto certo.');
+  const segs = vaGpxDividir(pts, va.trechos);
+  if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas. Confira o arquivo.', 'err', 6); return; }
+  segs.forEach((sp, i) => {
+    const r = gpxResumo(sp), x = va.trechos[i]; if (!r) return;
+    x.gps = { km: +r.km.toFixed(2), vMed: r.vMed, perdMin: r.perdMin || 0 };
+    if (va.metodo === 'gps' || x.km == null) { x.km = +r.km.toFixed(1); x.kmFonte = 'gps'; }
+    x.vel = r.vMed; x.velGpx = true; x.traf = r.traf;
+    if (r.ganho != null) { x.ganho = r.ganho; x.perda = r.perda; x.desn = r.net; }
+    if (r.perdMin) avisos.push(`Trecho ${x.n}: sinal do GPS perdido por ${r.perdMin} min com o carro andando (≈ ${vaNum(r.perdKm, 1)} km estimados).`);
+    if (va.metodo !== 'gps' && x.kmFonte !== 'gps' && x.km > 0 && Math.abs(r.km - x.km) / x.km > 0.08) avisos.push(`Trecho ${x.n}: o GPX mediu ${vaNum(r.km, 1)} km e você informou ${vaNum(x.km, 1)} km; mantive o seu valor.`);
   });
-  const tempEl=document.getElementById('va-temp-trecho'); if(tempEl) tempEl.value='';
-  updateTabBadge(); setStatus('pronto');
+  va.gpxNome = nome; vaGravar();
+  info.innerHTML = `✓ ${escH(nome)} dividido em ${segs.length} trecho${segs.length > 1 ? 's' : ''}.` + avisos.map(a => `<div class="gpx-aviso" style="margin-top:4px">${a}</div>`).join('');
+  vaRenderFim();
+}
+function vaSalvarViagem() {
+  const va = viagemAtiva; if (!va) return;
+  const t = va.trechos;
+  if (t.some(x => !(x.km > 0))) { showToast(va.metodo === 'gps' && !va.gpxNome ? '⚠ Importe o GPX (ou digite os km de cada trecho).' : '⚠ Falta a distância de algum trecho.', 'err', 5); return; }
+  // Velocidade de cada trecho: a do GPX (em movimento) ou km ÷ tempo entre a partida e a chegada
+  t.forEach(x => { if (!x.velGpx) { const h = x.t0 && x.t1 ? (x.t1 - x.t0) / 3600000 : 0; x.vel = h > 2 / 60 ? x.km / h : null; } });
+  const tk = t.reduce((s, x) => s + x.km, 0), tw = t.reduce((s, x) => s + vaKwhTrecho(x), 0);
+  if (!(tw > 0)) { showToast('⚠ O consumo total ficou zero; confira os SoC.', 'err', 5); return; }
+  const cv = t.filter(x => x.vel > 0), avgVel = cv.length ? cv.reduce((s, x) => s + x.km, 0) / cv.reduce((s, x) => s + x.km / x.vel, 0) : null;
+  const perfilFinal = va.perfilManual === 'auto' ? (avgVel ? inferirPerfil(avgVel) : 'misto') : va.perfilManual;
+  const fonte = va.perfilManual === 'auto' ? (avgVel ? ' (inferido)' : ' (sem horários: misto)') : ' (manual)';
+  let tc = 0, hc = false;
+  t.forEach(x => { const r = custoTrecho(vaKwhTrecho(x), x.tipo, x.tarifa, x.total); if (r) { tc += r.c; hc = true; } });
+  const destF = document.getElementById('va-fim-dest').value.trim() || (t[t.length - 1].local || va.destino || '');
+  const trafF = t.reduce((s, x) => s + (x.traf || 0) * vaKwhTrecho(x), 0) / tw;
+  const ultTipo = [...t].reverse().find(x => x.tipo);
+  trips.push({ id: Date.now(), data: gpxDataLocal(new Date(va.inicioTs)), perfil: perfilFinal, modo: va.modo,
+    orig: va.origem || '', dest: destF, socI: va.socInicio, socF: t[t.length - 1].socF, km: tk, kwhReal: tw, autR: null,
+    vel: avgVel || velFallback(perfilFinal), velCalc: !!avgVel, temp: 25, ac: va.ac, traf: trafF, ocup: va.ocup, topo: 0,
+    desn: t.every(x => x.desn != null) ? t.reduce((s, x) => s + x.desn, 0) : null,
+    tipo: ultTipo ? ultTipo.tipo : 'ac-rapido', tarifa: hc ? tc / tw : null, total: hc ? tc : null,
+    posto: t.filter(x => x.posto).map(x => x.posto).join(' → '), mun: '', oper: '',
+    obs: '(' + t.length + ' trecho' + (t.length > 1 ? 's' : '') + ', ' + perfilFinal + fonte + ')',
+    horaIni: vaHora(va.inicioTs), horaFim: vaHora(t[t.length - 1].t1),
+    trechos: t.map(x => { const y = Object.assign({}, x); delete y.gps; delete y.velGpx; delete y.destRestante; return y; }),
+    ...(va.gpxNome ? { fonte: 'gpx' } : {}) });
+  localStorage.setItem(SK.trips, JSON.stringify(trips));
+  computeCalib(); viagemAtiva = null; vaPerfil = 'auto'; vaGravar(); resetVaUI(); updateCalc();
+  showToast('✓ Viagem salva! ' + vaNum(tk, 1) + ' km · perfil ' + perfilFinal + fonte + ' · ' + ecoTextoCurto({ km: tk, trechos: t }), 'ok', 7);
+  setStatus(trips.length + (trips.length === 1 ? ' viagem registrada' : ' viagens registradas'));
+}
+function resetVaUI() {
+  ['va-origem', 'va-destino', 'va-odo-inicio', 'va-fim-dest'].forEach(id => document.getElementById(id).value = '');
+  ['va-origem-rec', 'va-destino-rec', 'va-gpx-info'].forEach(id => document.getElementById(id).textContent = '');
+  document.getElementById('va-modo-inicio').value = 'padrao';
+  document.getElementById('va-soc-inicio').value = 100;
+  document.getElementById('va-perfil-ctrl').querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.getElementById('va-perfil-hint').innerHTML = HINTS['auto'];
+  vaAcVal = 0.8; vaTrafVal = 0; vaOcupVal = 1;
+  ['va-ctrl-ac', 'va-ctrl-traf', 'va-ctrl-ocup'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', id === 'va-ctrl-ac' ? i === 1 : i === 0));
+  });
+  vaLimparForm(); vaMostrar(); setStatus('pronto');
+}
+// Ao abrir o app: retoma a viagem ativa guardada
+function vaRestaurar() {
+  let v = null; try { v = JSON.parse(localStorage.getItem(SK.va) || 'null'); } catch (e) {}
+  setVaMetodo('odo', null);
+  if (!v || v.v !== 2 || !Array.isArray(v.trechos)) return;
+  viagemAtiva = v; vaPerfil = v.perfilManual || 'auto';
+  vaMostrar(); switchTab('recarga');   // reabre na viagem em andamento
+  setStatus('Viagem ativa em andamento', true);
 }
 
 // ─── ELETROPOSTOS DC E MUNICÍPIOS (v54) ───────────────────────────────────────
@@ -3388,11 +3453,12 @@ function sugMostrar(input, itens, escolher) {
 function sugMun(input) {
   carregarMun().then(() => {
     const q = semAc(input.value);
-    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value)) return sugMostrar(input, [], null);
+    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value) || acharLugar(input.value) && !input.id.startsWith('pl-')) return sugMostrar(input, [], null);
     const ini = [], meio = [];
     for (const x of MUN) { if (x.k.startsWith(q)) ini.push(x); else if (x.k.includes(' ' + q)) meio.push(x); if (ini.length >= 10) break; }
-    const lista = ini.concat(meio).slice(0, 10).map(x => ({ t: rotMun(x), s: x.alt != null ? x.alt + ' m' : '', x }));
-    sugMostrar(input, lista, it => { input.value = rotMun(it.x); input.dispatchEvent(new Event('input')); });
+    const lug = input.id.startsWith('pl-') ? [] : lugares.filter(l => semAc(l.n).startsWith(q)).map(l => ({ t: l.n, s: l.alt + ' m · lugar salvo', l }));
+    const lista = lug.concat(ini.concat(meio).slice(0, 10 - lug.length).map(x => ({ t: rotMun(x), s: x.alt != null ? x.alt + ' m' : '', x })));
+    sugMostrar(input, lista, it => { input.value = it.l ? it.l.n : rotMun(it.x); input.dispatchEvent(new Event('input')); });
   });
 }
 function sugPosto(input, idMun, idOper) {
@@ -3685,15 +3751,16 @@ function trechosHtml(t) {
   if (!Array.isArray(t.trechos) || t.trechos.length < 1) return '';
   const rows = t.trechos.map(x => {
     const kwh = (x.socI - x.socF) * vehicle.batt * vehicle.util / 100, ef = kwh > 0 ? (x.km / kwh).toFixed(2) : '—';
-    const det = [x.km + ' km', x.socI + '%→' + x.socF + '%', ef + ' km/kWh', x.efPainel ? 'painel ' + (100 / x.efPainel).toFixed(2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
-      x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : '', x.local ? escH(x.local) : '', x.posto ? escH(x.posto) : ''].filter(Boolean).join(' · ');
+    const rx = relevoDe(x), kgx = energiaRelevo(rx, x.ocup || t.ocup), kpx = kwh - kgx;
+    const efpx = kwh > 0 && kgx && kpx >= 0.25 * kwh && rx.fonte !== 'botao' ? 'no plano ' + (x.km / kpx).toFixed(2) : '';
+    const det = [x.km + ' km', x.socI + '%→' + x.socF + '%', ef + ' km/kWh', efpx, x.efPainel ? 'painel ' + (100 / x.efPainel).toFixed(2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
+      rx && rx.fonte === 'gpx' ? '↑' + rx.ganho + ' ↓' + rx.perda + ' m' : (x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : ''), x.local ? escH(x.local) : '', x.posto ? escH(x.posto) : ''].filter(Boolean).join(' · ');
     return `<div style="padding:4px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--text2)">Trecho ${x.n}</span> · ${det}${x.socPosRecarga != null ? `<br><span style="color:var(--green-light)">⚡ recarregado até ${x.socPosRecarga}%</span>` : ''}</div>`;
   }).join('');
   return `<details style="margin-bottom:8px;font-size:10px;font-family:var(--mono);color:var(--text3)"><summary style="cursor:pointer;color:var(--green-light)">${t.trechos.length} trecho${t.trechos.length > 1 ? 's' : ''} (Viagem ativa)</summary><div style="margin-top:4px">${rows}</div></details>`;
 }
 
 // ── Viagem ativa: origem/destino, local de cada parada e desnível pelas sedes ──
-let vaDesnManual = false;
 function munPerto(lat, lon) {
   if (!MUN) return null;
   let best = null, bd = 1e9;
@@ -3701,38 +3768,37 @@ function munPerto(lat, lon) {
   return best;
 }
 function vaRec(id) {
-  const e = document.getElementById(id + '-rec'), m = acharMun(document.getElementById(id).value);
-  if (e) e.textContent = m ? `✓ ${rotMun(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : '';
+  const e = document.getElementById(id + '-rec'), m = acharLocal(document.getElementById(id).value);
+  if (e) e.textContent = m ? `✓ ${m.lugar ? m.n + ' (lugar salvo)' : rotMun(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : '';
 }
+// Local anterior com altitude: o da última parada (se for o imediatamente anterior) ou a saída
 function vaLocalAnterior() {
   if (!viagemAtiva) return null;
   const t = viagemAtiva.trechos;
-  for (let i = t.length - 1; i >= 0; i--) if (t[i].local) { const m = acharMun(t[i].local); if (m) return m; }
-  return acharMun(viagemAtiva.origem || '');
+  return acharLocal(t.length ? (t[t.length - 1].local || '') : (viagemAtiva.origem || ''));
 }
 function vaAutoDesn() {
   carregarMun().then(() => {
-    const info = document.getElementById('va-local-rec'), el = document.getElementById('va-desn');
-    const cur = acharMun(document.getElementById('va-local').value), ant = vaLocalAnterior();
+    const info = document.getElementById('va-local-rec');
+    const cur = acharLocal(document.getElementById('va-local').value), ant = vaLocalAnterior();
+    vaDesnAuto = null;
     if (!info) return;
-    if (!cur) { info.textContent = ''; if (el.dataset.auto && !vaDesnManual) { el.value = ''; delete el.dataset.auto; } return; }
-    let txt = `✓ ${rotMun(cur)}${cur.alt != null ? ' · ' + cur.alt + ' m' : ''}`;
-    if (ant && cur.alt != null && ant.alt != null && ant !== cur) {
-      const dz = cur.alt - ant.alt;
-      txt += ` · desnível do trecho ≈ ${dz > 0 ? '+' : ''}${dz} m (sedes IBGE, desde ${ant.n})`;
-      if (!vaDesnManual) { el.value = dz; el.dataset.auto = 1; }
+    if (!cur) { info.textContent = ''; return; }
+    let txt = `✓ ${cur.lugar ? cur.n + ' (lugar salvo)' : rotMun(cur)}${cur.alt != null ? ' · ' + cur.alt + ' m' : ''}`;
+    if (ant && cur.alt != null && ant.alt != null && (ant.n !== cur.n || ant.lugar !== cur.lugar)) {
+      const dz = cur.alt - ant.alt; vaDesnAuto = dz;
+      txt += ` · desnível do trecho ≈ ${dz > 0 ? '+' : ''}${dz} m (desde ${ant.n})`;
     }
     info.textContent = txt;
   });
 }
-function vaDesnEditado(el) { vaDesnManual = el.value !== '' && el.value !== '-'; delete el.dataset.auto; }
 function vaLocalGPS() {
   const info = document.getElementById('va-local-rec');
   if (!navigator.geolocation) { showToast('⚠ Localização indisponível neste aparelho.', 'err', 4); return; }
   info.textContent = 'Obtendo a sua localização… (fica só no aparelho)';
   navigator.geolocation.getCurrentPosition(pos => {
     eletPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-    carregarMun().then(() => { const m = munPerto(eletPos.lat, eletPos.lon); if (m) { document.getElementById('va-local').value = rotMun(m); vaAutoDesn(); } });
+    carregarMun().then(() => { const l = lugarPerto(eletPos.lat, eletPos.lon), m = munPerto(eletPos.lat, eletPos.lon); if (l || m) { document.getElementById('va-local').value = l ? l.n : rotMun(m); vaAutoDesn(); } });
   }, () => { info.textContent = 'Não foi possível obter a localização. Digite o município.'; }, { enableHighAccuracy: false, timeout: 20000, maximumAge: 300000 });
 }
 // Atalho "Postos DC próximos": usa o local da parada (se informado) ou o GPS; mostra também os postos à frente
@@ -3757,18 +3823,62 @@ function vaPostosProximos() {
   });
 }
 
+// ── Lugares salvos (Config): nome + altitude (+ posição, se marcada pelo GPS) ──
+let lugares = []; try { lugares = JSON.parse(localStorage.getItem(SK.lugares) || '[]') || []; } catch (e) { lugares = []; }
+let lugPos = null;
+function lugGravar() { try { localStorage.setItem(SK.lugares, JSON.stringify(lugares)); } catch (e) {} lugRender(); }
+function acharLugar(txt) { const k = semAc(txt); return k ? (lugares.find(l => semAc(l.n) === k) || null) : null; }
+function acharLocal(txt) {   // lugar salvo ou município (para o desnível)
+  const l = acharLugar(txt); if (l) return { n: l.n, alt: l.alt, lat: l.lat, lon: l.lon, lugar: true };
+  return acharMun(txt);
+}
+function lugarPerto(lat, lon) {
+  let best = null, bd = 400;
+  lugares.forEach(l => { if (l.lat == null) return; const d = gpxDist({ lat, lon }, { lat: l.lat, lon: l.lon }); if (d < bd) { bd = d; best = l; } });
+  return best;
+}
+function lugRender() {
+  const el = document.getElementById('lug-lista'); if (!el) return;
+  el.innerHTML = !lugares.length ? '<span style="font-size:11px;color:var(--text3);font-family:var(--mono)">Nenhum lugar salvo.</span>' :
+    lugares.map((l, i) => `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:5px 0;font-size:12px;font-family:var(--mono)"><span>${escH(l.n)} <span style="color:var(--text3)">· ${l.alt} m${l.lat != null ? ' · 📍' : ''}</span></span><a onclick="lugExcluir(${i})" style="color:var(--danger);cursor:pointer;font-size:11px">✕ excluir</a></div>`).join('');
+}
+function lugExcluir(i) { if (!confirm('Excluir o lugar "' + lugares[i].n + '"?')) return; lugares.splice(i, 1); lugGravar(); }
+function lugGPS() {
+  const info = document.getElementById('lug-info');
+  if (!navigator.geolocation) { info.textContent = 'Localização indisponível neste aparelho.'; return; }
+  info.textContent = 'Obtendo a sua localização… (fica só no aparelho)';
+  navigator.geolocation.getCurrentPosition(pos => {
+    lugPos = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    carregarMun().then(() => {
+      const m = munPerto(lugPos.lat, lugPos.lon), a = document.getElementById('lug-alt');
+      if (pos.coords.altitude != null && !a.value) { a.value = Math.round(pos.coords.altitude); info.textContent = 'Posição marcada. Altitude pelo GPS do celular (pode errar ~10–20 m; corrija se souber).'; }
+      else if (m && m.alt != null && !a.value) { a.value = m.alt; info.textContent = `Posição marcada. O celular não deu a altitude: usei a da sede de ${m.n} (${m.alt} m). Corrija se souber a do lugar.`; }
+      else info.textContent = 'Posição marcada.';
+    });
+  }, () => { info.textContent = 'Não foi possível obter a localização. Informe só o nome e a altitude.'; }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+}
+function lugSalvar() {
+  const n = document.getElementById('lug-nome').value.trim(), a = parseFloat(document.getElementById('lug-alt').value);
+  if (!n || isNaN(a)) { showToast('⚠ Informe o nome e a altitude do lugar.', 'err', 4); return; }
+  if (acharMun(n) && !acharLugar(n)) showToast('Atenção: "' + n + '" também é nome de município; o lugar salvo terá preferência.', 'info', 5);
+  const ex = acharLugar(n), novo = { n, alt: Math.round(a), lat: lugPos ? +lugPos.lat.toFixed(5) : (ex ? ex.lat : null), lon: lugPos ? +lugPos.lon.toFixed(5) : (ex ? ex.lon : null) };
+  if (ex) Object.assign(ex, novo); else lugares.push(novo);
+  lugPos = null; ['lug-nome', 'lug-alt'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lug-info').textContent = '';
+  lugGravar(); showToast('✓ Lugar salvo: ' + n + '.', 'ok', 3);
+}
+
 // ── Registrar: origem/destino com sugestões e desnível pelas sedes (o GPX tem prioridade) ──
 let fDesnFonte = '';   // '', 'auto', 'gpx' ou 'manual'
 function fDesnEditado(el) { fDesnFonte = el.value === '' ? '' : 'manual'; previewLog(); }
 function fAutoDesn() {
   carregarMun().then(() => {
-    const o = acharMun(document.getElementById('f-orig').value), d = acharMun(document.getElementById('f-dest').value);
+    const o = acharLocal(document.getElementById('f-orig').value), d = acharLocal(document.getElementById('f-dest').value);
     vaRec('f-orig'); vaRec('f-dest');
     const el = document.getElementById('f-desn'), info = document.getElementById('f-desn-auto');
     if (fDesnFonte === 'gpx' || fDesnFonte === 'manual') { if (info) info.textContent = ''; return; }
     if (o && d && o !== d && o.alt != null && d.alt != null) {
       el.value = d.alt - o.alt; fDesnFonte = 'auto';
-      if (info) info.textContent = `Automático pelas altitudes das sedes (IBGE): ${o.n} ${o.alt} m → ${d.n} ${d.alt} m. Pode editar.`;
+      if (info) info.textContent = `Automático pelas altitudes${o.lugar || d.lugar ? '' : ' das sedes (IBGE)'}: ${o.n} ${o.alt} m → ${d.n} ${d.alt} m. Pode editar.`;
     } else {
       if (fDesnFonte === 'auto') { el.value = ''; fDesnFonte = ''; }
       if (info) info.textContent = (o && d && o === d) ? 'Origem e destino na mesma cidade: informe o desnível (ou importe o GPX), se souber.' : '';
@@ -3855,7 +3965,7 @@ function renderStats() {
   document.getElementById('custo-tipos').innerHTML=!keys.length?'Nenhum custo registrado ainda.':keys.map(k=>`<div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border);padding:5px 0">${TIPO_LABEL[k]||k} <span style="color:var(--text3)">(${tipoMap[k].n}×)</span> <strong style="color:var(--green-light)">R$ ${(tipoMap[k].sum/tipoMap[k].n).toFixed(2)}/kWh</strong></div>`).join('');
 
   document.getElementById('log-tbody').innerHTML=filtered.slice().reverse().map(t=>{
-    const kwh=tripKwh(t), ef=(t.km/kwh).toFixed(2), cpm=tripCostPerKm(t), kmDisp=parseFloat(t.km.toFixed(1));
+    const kwh=tripKwh(t), kmKwh=t.km/kwh, ef=kmKwh.toFixed(2), efPl=efPlano(t), cpm=tripCostPerKm(t), kmDisp=parseFloat(t.km.toFixed(1));
     const local=(t.orig&&t.dest)?t.orig+' → '+t.dest:([t.posto,t.mun].filter(Boolean).join(', ')||t.obs||'');
     const mL={'eco':'Eco','padrao':'Padrão','esportivo':'Esportivo'};
     const mTag=t.modo&&t.modo!=='padrao'?`<span style="font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:20px;background:var(--bg3);color:var(--text3);border:1px solid var(--border)">${mL[t.modo]||t.modo}</span>`:'';
@@ -3863,7 +3973,9 @@ function renderStats() {
     const ctxParts=[];
     if(t.ocup&&t.ocup>1) ctxParts.push(t.ocup+' ocup.');
     if(t.topo&&t.topo!==0) ctxParts.push(topoLabel[t.topo]||'');
-    if(t.desn) ctxParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
+    const relT=relevoDe(t);
+    if(relT&&relT.fonte==='gpx') ctxParts.push('↑'+relT.ganho+' ↓'+relT.perda+' m');
+    else if(t.desn) ctxParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
     const ctxStr=ctxParts.join(' · ');
     return`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
@@ -3875,9 +3987,9 @@ function renderStats() {
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 6px;margin-bottom:8px">
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">km</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${kmDisp}</p></div>
-        <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">km/kWh</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${ef}</p><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:2px 0 0">${t.efPainel?'painel: '+(100/t.efPainel).toFixed(2)+' km/kWh':(100/parseFloat(ef)).toFixed(1)+' kWh/100km'}</p></div>
+        <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">km/kWh</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${ef}</p>${efPl!==kmKwh&&temRelevoMedido(t)?`<p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:2px 0 0">no plano: ${efPl.toFixed(2)}</p>`:''}<p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:2px 0 0">${t.efPainel?'painel: '+(100/t.efPainel).toFixed(2)+' km/kWh':(100/parseFloat(ef)).toFixed(1)+' kWh/100km'}</p></div>
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">km/h</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${(t.velCalc||(t.vel&&t.vel!==90&&t.vel!==70&&t.vel!==60&&t.vel!==35))?t.vel.toFixed(0):'—'}</p></div>
-        <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">Aut. proj.</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${Math.round(t.km*BATT*UTIL/tripKwh(t))}<span style="font-size:10px;color:var(--text3);font-weight:400"> km</span></p></div>
+        <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">Aut. proj.${efPl!==kmKwh?' (no plano)':''}</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${Math.round(efPl*BATT*UTIL)}<span style="font-size:10px;color:var(--text3);font-weight:400"> km</span></p></div>
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">R$/km</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${cpm?'R$'+cpm.toFixed(3):'—'}</p></div>
         <div><p style="font-size:9px;color:var(--text3);font-family:var(--mono);margin:0 0 1px">Custo total</p><p style="font-size:14px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${cpm?'R$'+(cpm*t.km).toFixed(2):'—'}</p></div>
       </div>
@@ -4296,7 +4408,9 @@ function calcPlan() {
   const kwhMargUtil=plMargem/100*BATT*UTIL;  // margem sobre energia utilizável
   const kwhDisp=soc*BATT/100*UTIL, kwhNeed=km/ef, kwhTotal=kwhNeed+kwhMargUtil, kwhDef=kwhTotal-kwhDisp;
   plAlcance = { ef, soc, kwhUtil: BATT*UTIL };
-  const vMed=velFallback(perf);
+  const plVelIn=parseFloat(document.getElementById('pl-vel').value), vHist=velFallback(perf);
+  const vMed=(!isNaN(plVelIn)&&plVelIn>=10)?Math.round(plVelIn):vHist;
+  document.getElementById('pl-vel').placeholder='ex: '+vHist+' (sua média em '+(NOME_PERFIL[perf]||perf).toLowerCase()+')';
   const hViagem=km/vMed;
   const hStr=h=>Math.floor(h)+'h'+(Math.round((h%1)*60)).toString().padStart(2,'0')+'min';
 
@@ -4317,7 +4431,7 @@ function calcPlan() {
   document.getElementById('pl-need').innerHTML=kwhTotal.toFixed(1)+'<span class="metric-unit"> kWh</span>';
   document.getElementById('pl-need-sub').textContent=kwhNeed.toFixed(1)+' kWh percurso + '+kwhMargUtil.toFixed(1)+' kWh margem ('+plMargem+'%)';
   document.getElementById('pl-tempo').textContent=hStr(hViagem);
-  document.getElementById('pl-tempo-sub').textContent='a '+vMed+' km/h médios · sem paradas';
+  document.getElementById('pl-tempo-sub').textContent='a '+vMed+' km/h médios'+(vMed!==vHist?' (informada)':'')+' · sem paradas';
   document.getElementById('pl-ef').innerHTML=ef.toFixed(2)+'<span class="metric-unit"> km/kWh</span>';
   document.getElementById('pl-ef-sub').textContent=efSource;
   document.getElementById('pl-marg-show').innerHTML=plMargem+'<span class="metric-unit"> %</span>';
@@ -4660,8 +4774,7 @@ if(savedTheme === 'dark') {
   document.body.classList.add('light');
   document.getElementById('theme-toggle').textContent = '◑ escuro';
 }
-document.getElementById('f-data').value = new Date().toISOString().slice(0,10);
-document.getElementById('va-hora-inicio').value = new Date().getHours().toString().padStart(2,'0')+':'+new Date().getMinutes().toString().padStart(2,'0');
+document.getElementById('f-data').value = gpxDataLocal(new Date());   // data local (toISOString daria o dia seguinte depois das 21h)
 // Init plan margem default
 document.getElementById('pl-margem-ctrl').querySelectorAll('.seg-btn').forEach((b,i)=>b.classList.toggle('active',i===1));
 renderParadasFixasUI();
@@ -4671,6 +4784,8 @@ if(STORE_SUFFIX){ document.getElementById('test-banner').style.display='block'; 
 
 loadVehicleForm();
 applyConfigUI();
+lugRender();
+vaRestaurar();
 computeCalib();
 updateHeader();
 updateNoVehicleBanners();
