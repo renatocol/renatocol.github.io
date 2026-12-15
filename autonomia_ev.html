@@ -1137,6 +1137,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <div class="fg"><label>Altitude (m)</label><input type="number" id="lug-alt" step="1" placeholder="ex: 790"></div>
       <div class="fg"><label>&nbsp;</label><button type="button" class="btn" onclick="lugGPS()">📍 estou aqui</button></div>
     </div>
+    <div class="fg"><label>Município — se não marcar 📍 (para usar no Planejar)</label><input type="text" id="lug-mun" placeholder="ex: São Paulo – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this)"></div>
+    <p class="fhint" style="margin:-4px 0 8px">Sem o 📍, o Planejar usa a posição da sede do município para os postos e as paradas; o desnível usa a altitude do lugar.</p>
     <p class="fhint" id="lug-info" style="margin:0 0 8px"></p>
     <button class="btn btn-green" onclick="lugSalvar()">+ Salvar lugar</button>
   </div>
@@ -3507,11 +3509,11 @@ function sugMostrar(input, itens, escolher) {
 function sugMun(input) {
   carregarMun().then(() => {
     const q = semAc(input.value);
-    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value) || acharLugar(input.value) && (!input.id.startsWith('pl-') || input.id === 'pl-orig' || input.id === 'pl-dest')) return sugMostrar(input, [], null);
+    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value) || acharLugar(input.value) && input.id !== 'lug-mun' && (!input.id.startsWith('pl-') || input.id === 'pl-orig' || input.id === 'pl-dest')) return sugMostrar(input, [], null);
     const ini = [], meio = [];
     for (const x of MUN) { if (x.k.startsWith(q)) ini.push(x); else if (x.k.includes(' ' + q)) meio.push(x); if (ini.length >= 10) break; }
     const plC = input.id.startsWith('pl-'), plOD = input.id === 'pl-orig' || input.id === 'pl-dest';
-    const lug = plC && !plOD ? [] : lugares.filter(l => semAc(l.n).startsWith(q) && (!plC || l.lat != null)).map(l => ({ t: l.n, s: l.alt + ' m · lugar salvo', l }));
+    const lug = (plC && !plOD) || input.id === 'lug-mun' ? [] : lugares.filter(l => semAc(l.n).startsWith(q) && (!plC || l.lat != null)).map(l => ({ t: l.n, s: l.alt + ' m · lugar salvo', l }));
     const lista = lug.concat(ini.concat(meio).slice(0, 10 - lug.length).map(x => ({ t: rotMun(x), s: x.alt != null ? x.alt + ' m' : '', x })));
     sugMostrar(input, lista, it => { input.value = it.l ? it.l.n : rotMun(it.x); input.dispatchEvent(new Event('input')); });
   });
@@ -3550,7 +3552,7 @@ function planAutoDesn() {
     if (ve) { if (vm) { ve.style.color = 'var(--green-light)'; ve.textContent = '✓ via ' + rotMun(vm) + ' — postos e paradas seguem por ela'; }
       else if (vv && vv.value.trim()) { ve.style.color = ''; ve.textContent = 'Escolha a cidade na lista ("Cidade – UF").'; }
       else { ve.style.color = ''; ve.textContent = 'Uma cidade do caminho que você vai fazer, quando há mais de uma rota (ex.: Washington Luís × Anhanguera). Os postos e as paradas sugeridas passam a seguir por ela.'; } } }
-  [['pl-orig-rec', o, 'pl-orig'], ['pl-dest-rec', d, 'pl-dest']].forEach(([id, m, campo]) => { const e = document.getElementById(id); if (e) e.textContent = m ? `✓ ${plRot(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : (acharLugar(document.getElementById(campo).value) ? 'Lugar salvo sem posição: marque a posição com 📍 em Config → Meus lugares para usá-lo aqui.' : ''); });
+  [['pl-orig-rec', o, 'pl-orig'], ['pl-dest-rec', d, 'pl-dest']].forEach(([id, m, campo]) => { const e = document.getElementById(id); if (e) e.textContent = m ? `✓ ${plRot(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : (acharLugar(document.getElementById(campo).value) ? 'Lugar salvo sem posição: em Config → Meus lugares, marque com 📍 ou informe o município para usá-lo aqui.' : ''); });
   if (plDesnManual) { info.innerHTML = (o && d && o.alt != null && d.alt != null) ? `Altitudes${o.lugar || d.lugar ? '' : ' (IBGE)'}: ${escH(o.n)} ${o.alt} m → ${escH(d.n)} ${d.alt} m. <a onclick="plDesnAuto()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar ${d.alt - o.alt > 0 ? '+' : ''}${d.alt - o.alt} m</a>` : ''; return; }
   if (o && d && o.alt != null && d.alt != null) {
     el.value = d.alt - o.alt; el.dataset.auto = 1;
@@ -3889,13 +3891,13 @@ function acharLocal(txt) {   // lugar salvo ou município (para o desnível)
 }
 function lugarPerto(lat, lon) {
   let best = null, bd = 400;
-  lugares.forEach(l => { if (l.lat == null) return; const d = gpxDist({ lat, lon }, { lat: l.lat, lon: l.lon }); if (d < bd) { bd = d; best = l; } });
+  lugares.forEach(l => { if (l.lat == null || l.aprox) return; const d = gpxDist({ lat, lon }, { lat: l.lat, lon: l.lon }); if (d < bd) { bd = d; best = l; } });
   return best;
 }
 function lugRender() {
   const el = document.getElementById('lug-lista'); if (!el) return;
   el.innerHTML = !lugares.length ? '<span style="font-size:11px;color:var(--text3);font-family:var(--mono)">Nenhum lugar salvo.</span>' :
-    lugares.map((l, i) => `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:5px 0;font-size:12px;font-family:var(--mono)"><span>${escH(l.n)} <span style="color:var(--text3)">· ${l.alt} m${l.lat != null ? ' · 📍' : ''}</span></span><a onclick="lugExcluir(${i})" style="color:var(--danger);cursor:pointer;font-size:11px">✕ excluir</a></div>`).join('');
+    lugares.map((l, i) => `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:5px 0;font-size:12px;font-family:var(--mono)"><span>${escH(l.n)} <span style="color:var(--text3)">· ${l.alt} m${l.aprox ? ' · perto de ' + escH(l.aprox) : l.lat != null ? ' · 📍' : ''}</span></span><a onclick="lugExcluir(${i})" style="color:var(--danger);cursor:pointer;font-size:11px">✕ excluir</a></div>`).join('');
 }
 function lugExcluir(i) { if (!confirm('Excluir o lugar "' + lugares[i].n + '"?')) return; lugares.splice(i, 1); lugGravar(); }
 function lugGPS() {
@@ -3916,23 +3918,30 @@ function lugSalvar() {
   const n = document.getElementById('lug-nome').value.trim(), a = parseFloat(document.getElementById('lug-alt').value);
   if (!n || isNaN(a)) { showToast('⚠ Informe o nome e a altitude do lugar.', 'err', 4); return; }
   if (acharMun(n) && !acharLugar(n)) showToast('Atenção: "' + n + '" também é nome de município; o lugar salvo terá preferência.', 'info', 5);
-  const ex = acharLugar(n), novo = { n, alt: Math.round(a), lat: lugPos ? +lugPos.lat.toFixed(5) : (ex ? ex.lat : null), lon: lugPos ? +lugPos.lon.toFixed(5) : (ex ? ex.lon : null) };
+  const munTxt = document.getElementById('lug-mun').value.trim(), mun = munTxt ? acharMun(munTxt) : null;
+  if (munTxt && !mun) { showToast('⚠ Escolha o município na lista ("Cidade – UF").', 'err', 4); return; }
+  const ex = acharLugar(n);
+  let novo;
+  if (lugPos) novo = { n, alt: Math.round(a), lat: +lugPos.lat.toFixed(5), lon: +lugPos.lon.toFixed(5), aprox: null };   // posição exata (📍)
+  else if (mun) novo = { n, alt: Math.round(a), lat: mun.lat, lon: mun.lon, aprox: rotMun(mun) };                       // posição da sede do município
+  else novo = { n, alt: Math.round(a), lat: ex ? ex.lat : null, lon: ex ? ex.lon : null, aprox: ex ? ex.aprox || null : null };
   if (ex) Object.assign(ex, novo); else lugares.push(novo);
-  lugPos = null; ['lug-nome', 'lug-alt'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lug-info').textContent = '';
+  lugPos = null; ['lug-nome', 'lug-alt', 'lug-mun'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lug-info').textContent = '';
   lugGravar(); showToast('✓ Lugar salvo: ' + n + '.', 'ok', 3);
 }
 
 // ── Planejar: partida/destino podem ser lugares salvos COM posição (📍); a posição nunca vai para o Google ──
 function plAchar(id) {
   const v = document.getElementById(id).value, l = acharLugar(v);
-  if (l && l.lat != null) return { n: l.n, uf: '', k: 'lugar:' + semAc(l.n), lat: l.lat, lon: l.lon, alt: l.alt, lugar: true };
+  if (l && l.lat != null) return { n: l.n, uf: '', k: 'lugar:' + semAc(l.n), lat: l.lat, lon: l.lon, alt: l.alt, lugar: true, aprox: l.aprox || null };
   return acharMun(v);
 }
-function plRot(m) { return m.lugar ? m.n + ' (lugar salvo)' : rotMun(m); }
+function plRot(m) { return m.lugar ? m.n + ' (lugar salvo' + (m.aprox ? ', perto de ' + m.aprox : '') + ')' : rotMun(m); }
 // Texto para o link do Google Maps: lugar salvo na partida → sem origem (o Maps usa a localização atual);
 // no destino → o município mais próximo (o ponto exato fica para ajustar no Maps)
 function plMapsTxt(txt, ehOrigem) {
   const l = acharLugar(txt); if (!l || l.lat == null) return txt;
+  if (l.aprox) return l.aprox;
   if (ehOrigem) return '';
   const m = MUN && munPerto(l.lat, l.lon); return m ? rotMun(m) : '';
 }
