@@ -941,7 +941,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <div class="g4">
       <div class="metric"><p class="metric-label">Viagens</p><p class="metric-value" id="st-n">0</p></div>
-      <div class="metric"><p class="metric-label">km/kWh</p><p class="metric-value" id="st-ef">—</p></div>
+      <div class="metric"><p class="metric-label">km/kWh</p><p class="metric-value" id="st-ef">—</p><p id="st-ef-pl" style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:2px 0 0"></p></div>
       <div class="metric"><p class="metric-label">Autonomia</p><p class="metric-value" id="st-range">—<span class="metric-unit">km</span></p></div>
       <div class="metric"><p class="metric-label">R$/km</p><p class="metric-value" id="st-cpm">—</p></div>
     </div>
@@ -2624,8 +2624,8 @@ function setRefMetric(v,btn){ formRefMetric=v; document.getElementById('ctrl-ref
 function setCalcTopo(v,btn){ calcTopo=v;   document.getElementById('ctrl-topo').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); updateCalc(); }
 function setLogAc(v,btn)   { logAcVal=v;   document.getElementById('log-ctrl-ac').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));   btn.classList.add('active'); }
 function setLogTraf(v,btn) { logTrafVal=v; document.getElementById('log-ctrl-traf').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
-function setLogOcup(v,btn) { logOcupVal=v; const el=document.getElementById('log-ctrl-ocup'); if(el) el.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
-function setLogTopo(v,btn) { logTopoVal=v; const el=document.getElementById('log-ctrl-topo'); if(el) el.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
+function setLogOcup(v,btn) { logOcupVal=v; const el=document.getElementById('log-ctrl-ocup'); if(el) el.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); previewLog(); }
+function setLogTopo(v,btn) { logTopoVal=v; const el=document.getElementById('log-ctrl-topo'); if(el) el.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); previewLog(); }
 function setVaAc(v,btn)   { vaAcVal=v;   document.getElementById('va-ctrl-ac').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active'));   btn.classList.add('active'); }
 function setVaTraf(v,btn) { vaTrafVal=v; document.getElementById('va-ctrl-traf').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
 function setVaOcup(v,btn) { vaOcupVal=v; document.getElementById('va-ctrl-ocup').querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); }
@@ -3240,7 +3240,7 @@ function vaRenderFim() {
   const ultimo = t[t.length - 1], dest = document.getElementById('va-fim-dest');
   if (!dest.value) dest.value = (ultimo && ultimo.local) || va.destino || '';
   document.getElementById('va-fim-resumo').innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">Data <input type="date" value="${gpxDataLocal(new Date(va.inicioTs))}" onchange="vaFimData(this.value)" style="width:auto"></div>` +
-    `${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%<br>Confira os ${va.metodo === 'gps' ? '' : 'km e os '}horários de cada trecho; dá para corrigir aqui (útil se preencheu depois ou esqueceu de tocar em Retomar).`;
+    `${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%<br>Confira os ${va.metodo === 'gps' ? '' : 'km e os '}horários de cada trecho; é possível corrigir aqui (útil se preencheu depois ou esqueceu de tocar em Retomar).`;
   document.getElementById('va-fim-trechos').innerHTML = t.map((x, i) => {
     const L = vaLinhaTrecho(x, i, va);
     const g = x.gps ? `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px">GPX: ${vaNum(x.gps.km, 1)} km · ${Math.round(x.gps.vMed)} km/h em movimento${x.gps.perdMin ? ' · sinal perdido ' + x.gps.perdMin + ' min' : ''}</div>` : '';
@@ -3333,7 +3333,7 @@ function vaGpxAplicar(nome, texto) {
   if (dentro.length >= 10) { if (dentro.length < pts.length) avisos.push('O arquivo tem pontos fora do horário da viagem; usei só os de ' + vaHora(ini - 15 * 60000) + ' a ' + vaHora(fim + 15 * 60000) + '.'); pts = dentro; }
   else avisos.push('O horário do GPX não coincide com o da viagem; usei o arquivo inteiro. Confira se é o trajeto certo.');
   const segs = vaGpxDividir(pts, va.trechos);
-  if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas' + (va.trechos.length > 1 ? ': confira o arquivo e os horários das paradas (dá para corrigir no resumo).' : '.'), 'err', 7); return; }
+  if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas' + (va.trechos.length > 1 ? ': confira o arquivo e os horários das paradas (é possível corrigir no resumo).' : '.'), 'err', 7); return; }
   if (va.trechos.length > 1 && !va.trechos.slice(0, -1).every(x => x.t1 > pts[0].t && x.t1 < pts[pts.length - 1].t)) avisos.push('Os horários das paradas não coincidem com o GPX; dividi pelas paradas mais longas do trajeto. Confira os trechos.');
   let nHor = 0;
   segs.forEach((sp, i) => {
@@ -3350,7 +3350,7 @@ function vaGpxAplicar(nome, texto) {
     if (r.perdMin) avisos.push(`Trecho ${x.n}: sinal do GPS perdido por ${r.perdMin} min com o carro andando (≈ ${vaNum(r.perdKm, 1)} km estimados).`);
     if (va.metodo !== 'gps' && x.kmFonte !== 'gps' && x.km > 0 && Math.abs(r.km - x.km) / x.km > 0.08) avisos.push(`Trecho ${x.n}: o GPX mediu ${vaNum(r.km, 1)} km e você informou ${vaNum(x.km, 1)} km; mantive o seu valor.`);
   });
-  if (nHor) { va.inicioTs = va.trechos[0].t0 || va.inicioTs; vaFimNormalizar(); avisos.unshift('Horários de saída e chegada de cada trecho preenchidos pelo GPX (dá para editar).'); }
+  if (nHor) { va.inicioTs = va.trechos[0].t0 || va.inicioTs; vaFimNormalizar(); avisos.unshift('Horários de saída e chegada de cada trecho preenchidos pelo GPX (é possível editar).'); }
   va.gpxNome = nome; vaGravar();
   info.innerHTML = `✓ ${escH(nome)} dividido em ${segs.length} trecho${segs.length > 1 ? 's' : ''}.` + avisos.map(a => `<div class="gpx-aviso" style="margin-top:4px">${a}</div>`).join('');
   vaRenderFim();
@@ -3507,10 +3507,11 @@ function sugMostrar(input, itens, escolher) {
 function sugMun(input) {
   carregarMun().then(() => {
     const q = semAc(input.value);
-    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value) || acharLugar(input.value) && !input.id.startsWith('pl-')) return sugMostrar(input, [], null);
+    if (!MUN || q.length < 2 || /[–—-]\s*[A-Za-z]{2}\s*$/.test(input.value) && acharMun(input.value) || acharLugar(input.value) && (!input.id.startsWith('pl-') || input.id === 'pl-orig' || input.id === 'pl-dest')) return sugMostrar(input, [], null);
     const ini = [], meio = [];
     for (const x of MUN) { if (x.k.startsWith(q)) ini.push(x); else if (x.k.includes(' ' + q)) meio.push(x); if (ini.length >= 10) break; }
-    const lug = input.id.startsWith('pl-') ? [] : lugares.filter(l => semAc(l.n).startsWith(q)).map(l => ({ t: l.n, s: l.alt + ' m · lugar salvo', l }));
+    const plC = input.id.startsWith('pl-'), plOD = input.id === 'pl-orig' || input.id === 'pl-dest';
+    const lug = plC && !plOD ? [] : lugares.filter(l => semAc(l.n).startsWith(q) && (!plC || l.lat != null)).map(l => ({ t: l.n, s: l.alt + ' m · lugar salvo', l }));
     const lista = lug.concat(ini.concat(meio).slice(0, 10 - lug.length).map(x => ({ t: rotMun(x), s: x.alt != null ? x.alt + ' m' : '', x })));
     sugMostrar(input, lista, it => { input.value = it.l ? it.l.n : rotMun(it.x); input.dispatchEvent(new Event('input')); });
   });
@@ -3544,16 +3545,16 @@ function planAutoDesn() {
   const el = document.getElementById('pl-desn'), info = document.getElementById('pl-desn-auto');
   if (!el || !info) return;
   if (!MUN) { carregarMun().then(m => { if (m) calcPlan(); }); return; }
-  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  const o = plAchar('pl-orig'), d = plAchar('pl-dest');
   { const ve = document.getElementById('pl-via-rec'), vv = document.getElementById('pl-via'), vm = plViaMun();
     if (ve) { if (vm) { ve.style.color = 'var(--green-light)'; ve.textContent = '✓ via ' + rotMun(vm) + ' — postos e paradas seguem por ela'; }
       else if (vv && vv.value.trim()) { ve.style.color = ''; ve.textContent = 'Escolha a cidade na lista ("Cidade – UF").'; }
       else { ve.style.color = ''; ve.textContent = 'Uma cidade do caminho que você vai fazer, quando há mais de uma rota (ex.: Washington Luís × Anhanguera). Os postos e as paradas sugeridas passam a seguir por ela.'; } } }
-  [['pl-orig-rec', o], ['pl-dest-rec', d]].forEach(([id, m]) => { const e = document.getElementById(id); if (e) e.textContent = m ? `✓ ${rotMun(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : ''; });
-  if (plDesnManual) { info.innerHTML = (o && d && o.alt != null && d.alt != null) ? `Altitudes (IBGE): ${escH(o.n)} ${o.alt} m → ${escH(d.n)} ${d.alt} m. <a onclick="plDesnAuto()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar ${d.alt - o.alt > 0 ? '+' : ''}${d.alt - o.alt} m</a>` : ''; return; }
+  [['pl-orig-rec', o, 'pl-orig'], ['pl-dest-rec', d, 'pl-dest']].forEach(([id, m, campo]) => { const e = document.getElementById(id); if (e) e.textContent = m ? `✓ ${plRot(m)}${m.alt != null ? ' · ' + m.alt + ' m' : ''}` : (acharLugar(document.getElementById(campo).value) ? 'Lugar salvo sem posição: marque a posição com 📍 em Config → Meus lugares para usá-lo aqui.' : ''); });
+  if (plDesnManual) { info.innerHTML = (o && d && o.alt != null && d.alt != null) ? `Altitudes${o.lugar || d.lugar ? '' : ' (IBGE)'}: ${escH(o.n)} ${o.alt} m → ${escH(d.n)} ${d.alt} m. <a onclick="plDesnAuto()" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar ${d.alt - o.alt > 0 ? '+' : ''}${d.alt - o.alt} m</a>` : ''; return; }
   if (o && d && o.alt != null && d.alt != null) {
     el.value = d.alt - o.alt; el.dataset.auto = 1;
-    info.textContent = `Automático pelas altitudes das sedes (IBGE): ${o.n} ${o.alt} m → ${d.n} ${d.alt} m. Pode editar.`;
+    info.textContent = `Automático pelas altitudes${o.lugar || d.lugar ? '' : ' das sedes (IBGE)'}: ${o.n} ${o.alt} m → ${d.n} ${d.alt} m. Pode editar.`;
   } else {
     if (el.dataset.auto) { el.value = ''; delete el.dataset.auto; }
     info.textContent = (o || d) ? 'Escolha origem e destino na lista ("Cidade – UF") para o desnível automático.' : '';
@@ -3564,13 +3565,13 @@ function plDesnAuto() { plDesnManual = false; calcPlan(); }
 // ── Corredor: postos DC a até 25 km da linha reta origem → destino, na ordem do caminho ──
 function plViaMun() {
   const e = document.getElementById('pl-via'); if (!MUN || !e || !e.value.trim()) return null;
-  const v = acharMun(e.value), o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  const v = acharMun(e.value), o = plAchar('pl-orig'), d = plAchar('pl-dest');
   if (!v || (o && v.k === o.k && v.uf === o.uf) || (d && v.k === d.k && v.uf === d.uf)) return null;
   return v;
 }
 function eletCorredor(amplo) {
   if (!MUN || !ELET) return null;
-  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  const o = plAchar('pl-orig'), d = plAchar('pl-dest');
   const km = parseFloat(document.getElementById('pl-km').value), v = plViaMun();
   if (!v || !o || !d) return eletCorredorEntre(o, d, km, 20, false, amplo);
   // Com cidade de passagem: dois corredores (origem → passagem → destino), km contado ao longo das duas pernas
@@ -3785,7 +3786,7 @@ function eletMapa(id, latP, lonP) {
   else if (latP != null) { lat = latP; lon = lonP; }
   else if (c) { const pt = corPonto(c, c.L * c.fator / 2); lat = pt.lat; lon = pt.lon; }   // meio do trajeto
   else if (eletPos) { const m = munPerto(eletPos.lat, eletPos.lon); if (m) { lat = m.lat; lon = m.lon; } }   // sede mais próxima
-  else { const o = MUN && acharMun(document.getElementById('pl-orig').value); if (o) { lat = o.lat; lon = o.lon; } }
+  else { const o = MUN && plAchar('pl-orig'); if (o) { lat = o.lat; lon = o.lon; } }
   const qs = 'mode=embedded&languagecode=pt' + (id ? '&id=' + id : '') + (lat != null ? `&latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}` : '');
   const url = 'https://map.openchargemap.io/?' + qs;
   document.getElementById('ocm-frame').src = url;
@@ -3921,6 +3922,21 @@ function lugSalvar() {
   lugGravar(); showToast('✓ Lugar salvo: ' + n + '.', 'ok', 3);
 }
 
+// ── Planejar: partida/destino podem ser lugares salvos COM posição (📍); a posição nunca vai para o Google ──
+function plAchar(id) {
+  const v = document.getElementById(id).value, l = acharLugar(v);
+  if (l && l.lat != null) return { n: l.n, uf: '', k: 'lugar:' + semAc(l.n), lat: l.lat, lon: l.lon, alt: l.alt, lugar: true };
+  return acharMun(v);
+}
+function plRot(m) { return m.lugar ? m.n + ' (lugar salvo)' : rotMun(m); }
+// Texto para o link do Google Maps: lugar salvo na partida → sem origem (o Maps usa a localização atual);
+// no destino → o município mais próximo (o ponto exato fica para ajustar no Maps)
+function plMapsTxt(txt, ehOrigem) {
+  const l = acharLugar(txt); if (!l || l.lat == null) return txt;
+  if (ehOrigem) return '';
+  const m = MUN && munPerto(l.lat, l.lon); return m ? rotMun(m) : '';
+}
+
 // ── Registrar: origem/destino com sugestões e desnível pelas sedes (o GPX tem prioridade) ──
 let fDesnFonte = '';   // '', 'auto', 'gpx' ou 'manual'
 function fDesnEditado(el) { fDesnFonte = el.value === '' ? '' : 'manual'; previewLog(); }
@@ -3989,6 +4005,10 @@ function renderStats() {
   let tk=0,tw=0,cs=0,cn=0;
   filtered.forEach(t=>{tk+=t.km;tw+=tripKwh(t);const c=tripCostPerKm(t);if(c){cs+=c;cn++;}});
   const avgEf=tw>0?tk/tw:0, re=Math.round(BATT*UTIL*avgEf);
+  // média "no plano" (soma dos km ÷ soma da energia sem o relevo), só como linha pequena; a principal continua real
+  const efPlMedia=arr=>{let k=0,w=0;arr.forEach(t=>{k+=t.km;w+=tripKwhPlano(t)||tripKwh(t);});return w>0?k/w:0;};
+  const plTxt=(r,p)=>p>0&&r>0&&Math.abs(p-r)>=0.005?'no plano: '+p.toFixed(2):'';
+  document.getElementById('st-ef-pl').textContent=plTxt(avgEf,efPlMedia(filtered));
   document.getElementById('st-n').textContent=filtered.length;
   document.getElementById('st-ef').textContent=avgEf>0?avgEf.toFixed(2):'—';
   document.getElementById('st-range').innerHTML=(avgEf>0?re:'—')+'<span class="metric-unit">km</span>';
@@ -4001,7 +4021,7 @@ function renderStats() {
     const ef=realAvgEf(pt), range=Math.round(BATT*UTIL*ef);
     let pcs=0,pcn=0; pt.forEach(t=>{const c=tripCostPerKm(t);if(c){pcs+=c;pcn++;}});
     return`<div class="profile-stat"><div class="profile-stat-hdr"><span class="tag tag-${p.k}">${p.label}</span><span style="font-size:10px;color:var(--text3);font-family:var(--mono)">${pt.length} ${pt.length===1?'viagem':'viagens'}</span></div>
-    <div class="g3"><div><p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 2px">km/kWh</p><p style="font-size:16px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${ef.toFixed(2)}</p></div>
+    <div class="g3"><div><p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 2px">km/kWh</p><p style="font-size:16px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${ef.toFixed(2)}</p>${(q=>q?`<p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:2px 0 0">${q}</p>`:'')(plTxt(ef,efPlMedia(pt)))}</div>
     <div><p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 2px">Autonomia</p><p style="font-size:16px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${range}<span style="font-size:10px;color:var(--text2)">km</span></p></div>
     <div><p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 2px">R$/km</p><p style="font-size:16px;font-weight:500;color:var(--text);font-family:var(--mono);margin:0">${pcn?'R$'+(pcs/pcn).toFixed(3):'—'}</p></div></div></div>`;
   }).join('');
@@ -4182,7 +4202,8 @@ function plMarcar(km, id) { if (plMarcados[km] == id) delete plMarcados[km]; els
 function plUrlRota(orig, dest, pts) {
   const vm = plViaMun();
   if (!pts.length && vm) pts = [{ lat: vm.lat, lon: vm.lon }];   // sem posto marcado: passa pela cidade escolhida
-  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + encodeURIComponent(orig) + '&destination=' + encodeURIComponent(dest)
+  orig = plMapsTxt(orig, true); dest = plMapsTxt(dest, false);
+  return 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (orig ? '&origin=' + encodeURIComponent(orig) : '') + '&destination=' + encodeURIComponent(dest)
     + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(p => p.lat + ',' + p.lon).join('|')) : '');
 }
 // Depois de montar o roteiro automático: descarta marcações de paradas que não existem mais e atualiza o link
@@ -4216,7 +4237,7 @@ function plAtualizaRota() {
 }
 function plRotaMudou() {
   if (!MUN) return;
-  const o = acharMun(document.getElementById('pl-orig').value), d = acharMun(document.getElementById('pl-dest').value);
+  const o = plAchar('pl-orig'), d = plAchar('pl-dest');
   if (!o || !d) return;                       // ainda digitando: não mexe
   const vm = plViaMun(), chave = o.k + '|' + o.uf + '>' + (vm ? vm.k + '|' + vm.uf + '>' : '') + d.k + '|' + d.uf;
   if (plRotaChave && chave !== plRotaChave) plMarcados = {};
@@ -4423,7 +4444,7 @@ function calcPlan() {
   planAutoDesn();
   plRotaMudou();
   plKmsRender = []; plKmsLonge = [];
-  if (MUN && !ELET && acharMun(document.getElementById('pl-orig').value) && acharMun(document.getElementById('pl-dest').value)) carregarElet().then(e => { if (e) calcPlan(); });
+  if (MUN && !ELET && plAchar('pl-orig') && plAchar('pl-dest')) carregarElet().then(e => { if (e) calcPlan(); });
   if (document.getElementById('elet-body') && document.getElementById('elet-body').classList.contains('open')) eletRenderCorredor();
   const soc  = parseFloat(document.getElementById('pl-soc').value);
   const km   = parseFloat(document.getElementById('pl-km').value);
