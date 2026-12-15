@@ -2224,6 +2224,7 @@ function computeCalib() {
   // Um fator só misturava cidade (gasto parado, trechos curtos) com estrada e deixava a estrada pessimista.
   let s = 0, n = 0; const pp = {};
   trips.forEach(t => {
+    if (t.vel && (t.vel < 3 || t.vel > 150)) return;   // velocidade implausível (erro de registro): fora da calibração
     const kp = tripKwhPlano(t); if (kp == null || !(t.km > 0)) return;   // viagens com desnível: compara só a parte "no plano"
     const real = kp / t.km;
     const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false, t.ocup||1, 0);   // relevo já descontado (v61)
@@ -3041,6 +3042,15 @@ const VA_METODO_HINT = {
 function vaHora(ts) { return ts ? gpxHora(new Date(ts)) : '—'; }
 function vaNum(v, d) { return v == null || isNaN(v) ? '—' : gpxNum(v, d); }
 function vaGravar() { try { if (viagemAtiva) localStorage.setItem(SK.va, JSON.stringify(viagemAtiva)); else localStorage.removeItem(SK.va); } catch (e) {} }
+const VA_VEL_MIN = 3, VA_VEL_MAX = 150;
+// Velocidade do trecho: a do GPX (em movimento) ou km ÷ (chegada − partida). Fora de 3–150 km/h é descartada.
+function vaVelTrecho(x) {
+  if (x.velGpx) return { v: x.vel };
+  const h = x.t0 && x.t1 ? (x.t1 - x.t0) / 3600000 : 0;
+  if (!(x.km > 0) || h <= 0) return { v: null };
+  const v = x.km / h;
+  return v >= VA_VEL_MIN && v <= VA_VEL_MAX ? { v } : { v: null, bruta: v };
+}
 function vaKwhTrecho(x) { return (x.socI - x.socF) * vehicle.batt * vehicle.util / 100; }
 function setVaMetodo(m, btn) {
   vaMetodo = m;
@@ -3208,7 +3218,7 @@ function vaLinhaTrecho(x, i, va) {
   const rx = relevoDe(x), kg = energiaRelevo(rx, x.ocup), kp = kwh - kg;
   const efPl = ef && kg && kp >= 0.25 * kwh ? x.km / kp : null;
   const partes = [x.t0 ? vaHora(x.t0) + '–' + vaHora(x.t1) : 'chegada ' + vaHora(x.t1), x.socI + '%→' + x.socF + '%', kwh.toFixed(1).replace('.', ',') + ' kWh',
-    ef ? vaNum(ef, 2) + ' km/kWh' : '', efPl ? 'no plano ' + vaNum(efPl, 2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
+    ef ? vaNum(ef, 2) + ' km/kWh' : '', efPl ? 'no plano ' + vaNum(efPl, 2) : '', (() => { const q = vaVelTrecho(x); return q.v ? Math.round(q.v) + ' km/h' : ''; })(),
     rx && rx.fonte === 'gpx' ? '↑' + rx.ganho + ' ↓' + rx.perda + ' m' : (x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : '')].filter(Boolean);
   return { de, ate, partes, kwh };
 }
@@ -3229,21 +3239,53 @@ function vaRenderFim() {
   const va = viagemAtiva, t = va.trechos;
   const ultimo = t[t.length - 1], dest = document.getElementById('va-fim-dest');
   if (!dest.value) dest.value = (ultimo && ultimo.local) || va.destino || '';
-  document.getElementById('va-fim-resumo').innerHTML = `Saída ${vaHora(va.inicioTs)} · chegada ${vaHora(ultimo.t1)} · ${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%` +
-    (va.metodo === 'gps' ? '' : '<br>Confira os km de cada trecho; dá para corrigir aqui.');
+  document.getElementById('va-fim-resumo').innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">Data <input type="date" value="${gpxDataLocal(new Date(va.inicioTs))}" onchange="vaFimData(this.value)" style="width:auto"></div>` +
+    `${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%<br>Confira os ${va.metodo === 'gps' ? '' : 'km e os '}horários de cada trecho; dá para corrigir aqui (útil se preencheu depois ou esqueceu de tocar em Retomar).`;
   document.getElementById('va-fim-trechos').innerHTML = t.map((x, i) => {
     const L = vaLinhaTrecho(x, i, va);
     const g = x.gps ? `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px">GPX: ${vaNum(x.gps.km, 1)} km · ${Math.round(x.gps.vMed)} km/h em movimento${x.gps.perdMin ? ' · sinal perdido ' + x.gps.perdMin + ' min' : ''}</div>` : '';
+    const q = vaVelTrecho(x), hm = ts => ts ? vaHora(ts) : '';
+    const vAviso = q.bruta ? `<div style="font-size:10px;color:var(--warn);font-family:var(--mono);margin-top:3px">⚠ Velocidade implausível (${Math.round(q.bruta)} km/h): os horários não batem com a distância; ignorada. Corrija os horários ou importe o GPX.</div>` : '';
     return `<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${x.n}: ${escH(L.de)} → ${escH(L.ate)}</span></div>
+      <div style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:11px;color:var(--text3);font-family:var(--mono)">saída <input type="time" value="${hm(x.t0)}" onchange="vaFimHora(${i},'t0',this.value)" style="width:auto"> chegada <input type="time" value="${hm(x.t1)}" onchange="vaFimHora(${i},'t1',this.value)" style="width:auto"></div>
       <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="number" step="0.1" min="0" value="${x.km != null ? x.km : ''}" placeholder="km" style="width:110px" oninput="vaFimKm(${i},this.value)"><span style="font-size:11px;color:var(--text3);font-family:var(--mono)">km${x.kmFonte === 'gps' ? ' (GPX)' : ''}</span></div>
-      <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${g}</div>`;
+      <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${vAviso}${g}</div>`;
   }).join('');
   document.getElementById('va-gpx-hint').textContent = va.metodo === 'gps'
     ? 'Distância pelo GPS: importe o GPX gravado durante a viagem. Ele é dividido pelos horários das paradas e dá a distância, a velocidade e as subidas e descidas de cada trecho. As coordenadas não são guardadas.'
     : 'Opcional: com o GPX, o app usa a velocidade em movimento e as subidas e descidas de cada trecho (os km continuam os seus). As coordenadas não são guardadas.';
   vaFimEco();
 }
-function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaFimEco(); }
+// Horários na data da viagem; se um horário ficar antes do anterior, passou da meia-noite
+function vaFimNormalizar() {
+  const va = viagemAtiva; let ant = null;
+  va.trechos.forEach(x => ['t0', 't1'].forEach(k => {
+    if (!x[k]) return;
+    while (ant != null && x[k] < ant) x[k] += 86400000;
+    ant = x[k];
+  }));
+  if (va.trechos[0].t0) va.inicioTs = va.trechos[0].t0;
+}
+function vaFimHora(i, k, hhmm) {
+  const va = viagemAtiva, x = va.trechos[i];
+  if (!hhmm) { if (k === 't0') { x.t0 = null; if (x.velGpx !== true) x.vel = null; } else { vaRenderFim(); return; } }
+  else {
+    const [h, m] = hhmm.split(':').map(Number), d = new Date(va.inicioTs);
+    x[k] = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
+    if (i === 0 && k === 't0') va.inicioTs = x.t0;
+    vaFimNormalizar();
+  }
+  vaGravar(); vaRenderFim();
+}
+function vaFimData(v) {
+  const va = viagemAtiva; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  const [y, mo, d] = v.split('-').map(Number), a = new Date(va.inicioTs);
+  const delta = new Date(y, mo - 1, d, a.getHours(), a.getMinutes()).getTime() - va.inicioTs;   // muda a data, mantém os horários
+  va.inicioTs += delta; if (va.partidaTs) va.partidaTs += delta;
+  va.trechos.forEach(x => { if (x.t0) x.t0 += delta; if (x.t1) x.t1 += delta; });
+  vaGravar(); vaRenderFim();
+}
+function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaRenderFim(); }
 function vaFimEco() {
   const t = viagemAtiva.trechos, el = document.getElementById('va-fim-eco');
   el.innerHTML = t.every(x => x.km > 0) ? ecoLinhaHtml({ km: t.reduce((s, x) => s + x.km, 0), trechos: t }) : '';
@@ -3258,20 +3300,24 @@ function vaGpxArquivo(input) {
   rd.readAsText(f);
 }
 // Divide o GPX pelos horários em que as paradas foram registradas: em cada parada, corta no meio do
-// tempo parado detectado no GPX mais próximo do registro (até 20 min); sem horários, usa as paradas de 10 min ou mais, em ordem.
+// tempo parado detectado no GPX mais próximo do registro (até 20 min). Se os horários não caem dentro do arquivo
+// (viagem preenchida depois), usa as paradas mais longas do GPX (10 min ou mais), em ordem.
 function vaGpxDividir(pts, t) {
   const n = t.length, cortes = [];
   const par = gpxParadas(pts, 120);
-  if (t.every(x => x.t1)) {
+  const p0 = pts[0].t, p1 = pts[pts.length - 1].t;
+  const usaHorarios = t.slice(0, n - 1).every(x => x.t1 && x.t1 > p0 && x.t1 < p1);
+  if (usaHorarios) {
     for (let i = 0; i < n - 1; i++) {
       const T = t[i].t1; let best = null, bd = 20 * 60000;
       par.forEach(p => { const d = T < p.t0 ? p.t0 - T : T > p.t1 ? T - p.t1 : 0; if (d < bd) { bd = d; best = p; } });
       cortes.push(best ? (best.t0 + best.t1) / 2 : T);
     }
   } else {
-    const longas = par.filter(p => p.t1 - p.t0 >= 600000);
+    const longas = par.filter(p => p.t1 - p.t0 >= 600000 && p.t0 > p0 && p.t1 < p1);   // paradas no meio do trajeto
     if (longas.length < n - 1) return null;
-    for (let i = 0; i < n - 1; i++) cortes.push((longas[i].t0 + longas[i].t1) / 2);
+    longas.sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0)).slice(0, n - 1).sort((a, b) => a.t0 - b.t0)
+      .forEach(p => cortes.push((p.t0 + p.t1) / 2));
   }
   const segs = []; let a = -Infinity;
   for (let i = 0; i < n; i++) { const b = i < n - 1 ? cortes[i] : Infinity; segs.push(pts.filter(p => p.t >= a && p.t <= b)); a = b; }
@@ -3287,7 +3333,8 @@ function vaGpxAplicar(nome, texto) {
   if (dentro.length >= 10) { if (dentro.length < pts.length) avisos.push('O arquivo tem pontos fora do horário da viagem; usei só os de ' + vaHora(ini - 15 * 60000) + ' a ' + vaHora(fim + 15 * 60000) + '.'); pts = dentro; }
   else avisos.push('O horário do GPX não coincide com o da viagem; usei o arquivo inteiro. Confira se é o trajeto certo.');
   const segs = vaGpxDividir(pts, va.trechos);
-  if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas. Confira o arquivo.', 'err', 6); return; }
+  if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas' + (va.trechos.length > 1 ? ': confira o arquivo e os horários das paradas (dá para corrigir no resumo).' : '.'), 'err', 7); return; }
+  if (va.trechos.length > 1 && !va.trechos.slice(0, -1).every(x => x.t1 > pts[0].t && x.t1 < pts[pts.length - 1].t)) avisos.push('Os horários das paradas não coincidem com o GPX; dividi pelas paradas mais longas do trajeto. Confira os trechos.');
   segs.forEach((sp, i) => {
     const r = gpxResumo(sp), x = va.trechos[i]; if (!r) return;
     x.gps = { km: +r.km.toFixed(2), vMed: r.vMed, perdMin: r.perdMin || 0 };
@@ -3306,7 +3353,7 @@ function vaSalvarViagem() {
   const t = va.trechos;
   if (t.some(x => !(x.km > 0))) { showToast(va.metodo === 'gps' && !va.gpxNome ? '⚠ Importe o GPX (ou digite os km de cada trecho).' : '⚠ Falta a distância de algum trecho.', 'err', 5); return; }
   // Velocidade de cada trecho: a do GPX (em movimento) ou km ÷ tempo entre a partida e a chegada
-  t.forEach(x => { if (!x.velGpx) { const h = x.t0 && x.t1 ? (x.t1 - x.t0) / 3600000 : 0; x.vel = h > 2 / 60 ? x.km / h : null; } });
+  t.forEach(x => { if (!x.velGpx) x.vel = vaVelTrecho(x).v; });
   const tk = t.reduce((s, x) => s + x.km, 0), tw = t.reduce((s, x) => s + vaKwhTrecho(x), 0);
   if (!(tw > 0)) { showToast('⚠ O consumo total ficou zero; confira os SoC.', 'err', 5); return; }
   const cv = t.filter(x => x.vel > 0), avgVel = cv.length ? cv.reduce((s, x) => s + x.km, 0) / cv.reduce((s, x) => s + x.km / x.vel, 0) : null;
@@ -3324,7 +3371,7 @@ function vaSalvarViagem() {
     tipo: ultTipo ? ultTipo.tipo : 'ac-rapido', tarifa: hc ? tc / tw : null, total: hc ? tc : null,
     posto: t.filter(x => x.posto).map(x => x.posto).join(' → '), mun: '', oper: '',
     obs: '(' + t.length + ' trecho' + (t.length > 1 ? 's' : '') + ', ' + perfilFinal + fonte + ')',
-    horaIni: vaHora(va.inicioTs), horaFim: vaHora(t[t.length - 1].t1),
+    horaIni: vaHora(t[0].t0 || va.inicioTs), horaFim: vaHora(t[t.length - 1].t1),
     trechos: t.map(x => { const y = Object.assign({}, x); delete y.gps; delete y.velGpx; delete y.destRestante; return y; }),
     ...(va.gpxNome ? { fonte: 'gpx' } : {}) });
   localStorage.setItem(SK.trips, JSON.stringify(trips));
