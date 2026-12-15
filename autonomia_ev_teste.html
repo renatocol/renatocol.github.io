@@ -3335,15 +3335,22 @@ function vaGpxAplicar(nome, texto) {
   const segs = vaGpxDividir(pts, va.trechos);
   if (!segs || segs.some(s => s.length < 2)) { showToast('⚠ Não consegui dividir o GPX pelas paradas' + (va.trechos.length > 1 ? ': confira o arquivo e os horários das paradas (dá para corrigir no resumo).' : '.'), 'err', 7); return; }
   if (va.trechos.length > 1 && !va.trechos.slice(0, -1).every(x => x.t1 > pts[0].t && x.t1 < pts[pts.length - 1].t)) avisos.push('Os horários das paradas não coincidem com o GPX; dividi pelas paradas mais longas do trajeto. Confira os trechos.');
+  let nHor = 0;
   segs.forEach((sp, i) => {
     const r = gpxResumo(sp), x = va.trechos[i]; if (!r) return;
     x.gps = { km: +r.km.toFixed(2), vMed: r.vMed, perdMin: r.perdMin || 0 };
     if (va.metodo === 'gps' || x.km == null) { x.km = +r.km.toFixed(1); x.kmFonte = 'gps'; }
     x.vel = r.vMed; x.velGpx = true; x.traf = r.traf;
+    // horários pelo GPX: saída = quando o carro se afasta 250 m do início do trecho; chegada = quando chega a 250 m do fim
+    let a = 0, b = sp.length - 1;
+    while (a < b && gpxDist(sp[0], sp[a + 1]) < 250) a++;
+    while (b > a && gpxDist(sp[sp.length - 1], sp[b - 1]) < 250) b--;
+    x.t0 = sp[a].t; x.t1 = sp[b].t; nHor++;
     if (r.ganho != null) { x.ganho = r.ganho; x.perda = r.perda; x.desn = r.net; }
     if (r.perdMin) avisos.push(`Trecho ${x.n}: sinal do GPS perdido por ${r.perdMin} min com o carro andando (≈ ${vaNum(r.perdKm, 1)} km estimados).`);
     if (va.metodo !== 'gps' && x.kmFonte !== 'gps' && x.km > 0 && Math.abs(r.km - x.km) / x.km > 0.08) avisos.push(`Trecho ${x.n}: o GPX mediu ${vaNum(r.km, 1)} km e você informou ${vaNum(x.km, 1)} km; mantive o seu valor.`);
   });
+  if (nHor) { va.inicioTs = va.trechos[0].t0 || va.inicioTs; vaFimNormalizar(); avisos.unshift('Horários de saída e chegada de cada trecho preenchidos pelo GPX (dá para editar).'); }
   va.gpxNome = nome; vaGravar();
   info.innerHTML = `✓ ${escH(nome)} dividido em ${segs.length} trecho${segs.length > 1 ? 's' : ''}.` + avisos.map(a => `<div class="gpx-aviso" style="margin-top:4px">${a}</div>`).join('');
   vaRenderFim();
