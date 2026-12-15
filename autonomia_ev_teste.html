@@ -3897,7 +3897,7 @@ function lugarPerto(lat, lon) {
 function lugRender() {
   const el = document.getElementById('lug-lista'); if (!el) return;
   el.innerHTML = !lugares.length ? '<span style="font-size:11px;color:var(--text3);font-family:var(--mono)">Nenhum lugar salvo.</span>' :
-    lugares.map((l, i) => `<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding:5px 0;font-size:12px;font-family:var(--mono)"><span>${escH(l.n)} <span style="color:var(--text3)">· ${l.alt} m${l.aprox ? ' · perto de ' + escH(l.aprox) : l.lat != null ? ' · 📍' : ''}</span></span><a onclick="lugExcluir(${i})" style="color:var(--danger);cursor:pointer;font-size:11px">✕ excluir</a></div>`).join('');
+    lugares.map((l, i) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--border);padding:5px 0;font-size:12px;font-family:var(--mono)"><span style="flex:1;min-width:0">${escH(l.n)} <span style="color:var(--text3)">· ${l.alt} m${l.aprox ? ' · perto de ' + escH(l.aprox) : l.lat != null ? ' · 📍' : ''}</span></span><a onclick="lugExcluir(${i})" style="color:var(--danger);cursor:pointer;font-size:11px;white-space:nowrap;flex-shrink:0">✕ excluir</a></div>`).join('');
 }
 function lugExcluir(i) { if (!confirm('Excluir o lugar "' + lugares[i].n + '"?')) return; lugares.splice(i, 1); lugGravar(); }
 function lugGPS() {
