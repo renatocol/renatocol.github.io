@@ -1212,7 +1212,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
         <option value="urbano">Urbano</option>
       </select>
     </div>
-    <div class="fg" style="margin-bottom:8px"><label>Tempo do Google Maps (h:mm) — opcional, só para o tempo</label><input type="text" id="pl-tgoogle" inputmode="numeric" placeholder="ex: 5:20" maxlength="8" oninput="calcPlan()">
+    <div class="fg" style="margin-bottom:8px"><label>Tempo do Google Maps (h:mm) — opcional, só para o tempo</label><input type="text" id="pl-tgoogle" inputmode="decimal" placeholder="ex: 5,20 (5h20)" maxlength="8" oninput="calcPlan()">
       <p class="fhint" id="pl-tgoogle-hint">Copie o tempo da rota que o Google Maps mostra (sem as recargas); o app soma o tempo de recarga. Tem preferência sobre a velocidade abaixo.</p></div>
     <div class="fg" style="margin-bottom:14px"><label>Velocidade média prevista (km/h) — opcional, só para o tempo</label><input type="number" id="pl-vel" min="10" max="150" step="1" placeholder="" oninput="calcPlan()">
       <p class="fhint" id="pl-vel-hint">Vazio: usa a média em movimento das suas viagens deste perfil. Não muda o consumo, só a estimativa de tempo.</p></div>
@@ -3882,11 +3882,14 @@ function vaPostosProximos() {
   });
 }
 
-// Tempo digitado como "5:20", "5h20", "5h", "520" ou "5.5" → horas (null se não der para ler)
+// Tempo digitado como "5:20", "5h20", "5,20", "5.20", "520" ou "5h" → horas (null se não der para ler).
+// Vírgula ou ponto com dois dígitos são minutos (o teclado numérico do celular não tem dois-pontos);
+// com um dígito só, fração de hora ("5,5" = 5h30).
 function lerHoras(txt) {
   const t = String(txt || '').trim().toLowerCase().replace(/\s+/g, '').replace(/min$/, '');
   if (!t) return null;
-  let m = t.match(/^(\d{1,2})[:h](\d{1,2})?$/); if (m) { const mi = +(m[2] || 0); return mi < 60 ? +m[1] + mi / 60 : null; }
+  let m = t.match(/^(\d{1,2})[:h.,](\d{2})$/); if (m) return +m[2] < 60 ? +m[1] + +m[2] / 60 : null;
+  m = t.match(/^(\d{1,2})[:h](\d)?$/); if (m) return +m[1] + +(m[2] || 0) / 60;
   m = t.match(/^(\d{1,2})(\d{2})$/); if (m) return +m[2] < 60 ? +m[1] + +m[2] / 60 : null;
   m = t.match(/^\d+([.,]\d+)?$/); if (m) { const h = parseFloat(t.replace(',', '.')); return h > 0 && h < 48 ? h : null; }
   return null;
@@ -4508,8 +4511,8 @@ function calcPlan() {
   const hGoogle=lerHoras(document.getElementById('pl-tgoogle').value), vGoogle=hGoogle&&km>0?km/hGoogle:null;
   const gOk=vGoogle&&vGoogle>=10&&vGoogle<=150;
   document.getElementById('pl-tgoogle-hint').textContent=!document.getElementById('pl-tgoogle').value.trim()?'Copie o tempo da rota que o Google Maps mostra (sem as recargas); o app soma o tempo de recarga. Tem preferência sobre a velocidade abaixo.'
-    :!hGoogle?'⚠ Use horas e minutos, ex: 5:20 ou 5h20.':!gOk?`⚠ ${Math.floor(hGoogle)}h${String(Math.round(hGoogle%1*60)).padStart(2,'0')} para ${Math.round(km)} km daria ${Math.round(vGoogle)} km/h médios; confira o tempo e a distância.`
-    :`= ${Math.round(vGoogle)} km/h médios em ${Math.round(km)} km. O app soma o tempo das recargas.`;
+    :!hGoogle?'⚠ Use horas e minutos, ex: 5,20 ou 5:20 (5h20).':!gOk?`⚠ ${Math.floor(hGoogle)}h${String(Math.round(hGoogle%1*60)).padStart(2,'0')} para ${Math.round(km)} km daria ${Math.round(vGoogle)} km/h médios; confira o tempo e a distância.`
+    :`Lido como ${Math.floor(hGoogle)}h${String(Math.round(hGoogle%1*60)).padStart(2,'0')} = ${Math.round(vGoogle)} km/h médios em ${Math.round(km)} km. O app soma o tempo das recargas.`;
   const vMed=gOk?vGoogle:(!isNaN(plVelIn)&&plVelIn>=10)?Math.round(plVelIn):vHist;
   document.getElementById('pl-vel').placeholder='ex: '+vHist+' (sua média em '+(NOME_PERFIL[perf]||perf).toLowerCase()+')';
   const hViagem=km/vMed;
