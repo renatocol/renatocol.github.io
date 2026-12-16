@@ -819,13 +819,6 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <button class="seg-btn" onclick="setVaOcup(4,this)">4</button>
       <button class="seg-btn" onclick="setVaOcup(5,this)">5</button>
     </div>
-    <div class="seg-label" style="margin-top:8px">Tráfego / paradas</div>
-    <div class="seg-ctrl" id="va-ctrl-traf">
-      <button class="seg-btn active" onclick="setVaTraf(0,this)">Livre</button>
-      <button class="seg-btn" onclick="setVaTraf(12,this)">Ocas.</button>
-      <button class="seg-btn" onclick="setVaTraf(25,this)">Mod.</button>
-      <button class="seg-btn" onclick="setVaTraf(40,this)">Int.</button>
-    </div>
     <div style="margin:8px 0 14px">
       <div class="seg-label">Tipo de trajeto</div>
       <div class="seg-ctrl" id="va-perfil-ctrl">
@@ -836,7 +829,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       </div>
       <div class="hint" id="va-perfil-hint"><strong>Automático:</strong> perfil inferido pela velocidade média em movimento — abaixo de 36 km/h → Urbano · 36 a 50 → Misto · 50 ou mais → Estrada.</div>
     </div>
-    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 12px;line-height:1.6">As condições valem para a viagem toda. O GPX, se importado ao final, ajusta o tráfego de cada trecho.</p>
+    <p style="font-size:10px;color:var(--text3);font-family:var(--mono);margin:0 0 12px;line-height:1.6">As condições valem para a viagem toda. O trânsito é perguntado ao chegar (ou medido pelo GPX, se você importar o trajeto).</p>
     <button class="btn btn-green" style="width:100%;padding:12px" onclick="iniciarViagem()">▶ Iniciar viagem</button>
   </div>
 
@@ -921,6 +914,16 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <input type="file" id="va-gpx-file" accept=".gpx,application/gpx+xml,application/xml,text/xml" style="display:none" onchange="vaGpxArquivo(this)">
       <div id="va-gpx-info" style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:8px;line-height:1.6"></div>
       <div class="fg" style="margin-top:12px"><label>Destino</label><input type="text" id="va-fim-dest" placeholder="ex: Campinas – SP" autocomplete="off" onfocus="carregarMun()" oninput="sugMun(this)"></div>
+      <div id="va-fim-traf-wrap" style="margin-top:12px">
+        <div class="seg-label">Como foi o trânsito?</div>
+        <div class="seg-ctrl" id="va-fim-traf">
+          <button class="seg-btn active" onclick="vaFimTraf(0,this)">Livre</button>
+          <button class="seg-btn" onclick="vaFimTraf(12,this)">Ocas.</button>
+          <button class="seg-btn" onclick="vaFimTraf(25,this)">Mod.</button>
+          <button class="seg-btn" onclick="vaFimTraf(40,this)">Int.</button>
+        </div>
+        <p class="fhint" style="margin:4px 0 0">Paradas e lentidão no caminho. Sem resposta, fica Livre.</p>
+      </div>
       <div id="va-fim-eco"></div>
       <button class="btn btn-green" style="width:100%;padding:12px;margin-top:8px" onclick="vaSalvarViagem()">✓ Salvar viagem</button>
       <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:11px;font-family:var(--mono)">
@@ -3100,7 +3103,7 @@ function iniciarViagem() {
   viagemAtiva = { v: 2, inicioTs: agora, partidaTs: agora, socInicio: soc, socAtual: soc,
     origem: document.getElementById('va-origem').value.trim(), destino: document.getElementById('va-destino').value.trim(),
     metodo: vaMetodo, odoInicio: vaMetodo === 'odo' ? odo : null, odoUltimo: vaMetodo === 'odo' ? odo : null,
-    modo: document.getElementById('va-modo-inicio').value, ac: vaAcVal, ocup: vaOcupVal, traf: vaTrafVal,
+    modo: document.getElementById('va-modo-inicio').value, ac: vaAcVal, ocup: vaOcupVal, traf: 0,   // trânsito: perguntado no resumo final
     perfilManual: vaPerfil, trechos: [], parado: null, encerrando: false, gpxNome: null,
     carga: { tipo: vaCarga, tarifa: vaCarga === 'dc-fast' ? (parseFloat(document.getElementById('va-carga-tarifa').value) || null) : null } };
   vaGravar();
@@ -3321,6 +3324,9 @@ function vaRenderFim() {
       <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="number" step="0.1" min="0" value="${x.km != null ? x.km : ''}" placeholder="km" style="width:110px" oninput="vaFimKm(${i},this.value)"><span style="font-size:11px;color:var(--text3);font-family:var(--mono)">km${x.kmFonte === 'gps' ? ' (GPX)' : ''}</span></div>
       <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${efAviso}${vAviso}${g}</div>`;
   }).join('');
+  const comGpx = va.trechos.some(x => x.velGpx);
+  document.getElementById('va-fim-traf-wrap').style.display = comGpx ? 'none' : 'block';
+  if (!comGpx) document.getElementById('va-fim-traf').querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', [0, 12, 25, 40][i] === (va.traf || 0)));
   document.getElementById('va-gpx-hint').textContent = va.metodo === 'gps'
     ? 'Distância pelo GPS: importe o GPX gravado durante a viagem. Ele é dividido pelos horários das paradas e dá a distância, a velocidade e as subidas e descidas de cada trecho. As coordenadas não são guardadas.'
     : 'Opcional: com o GPX, o app usa a velocidade em movimento e as subidas e descidas de cada trecho (os km continuam os seus). As coordenadas não são guardadas.';
@@ -3354,6 +3360,13 @@ function vaFimData(v) {
   va.inicioTs += delta; if (va.partidaTs) va.partidaTs += delta;
   va.trechos.forEach(x => { if (x.t0) x.t0 += delta; if (x.t1) x.t1 += delta; });
   vaGravar(); vaRenderFim();
+}
+// Trânsito informado no fim (sem GPX); com GPX, cada trecho tem o tráfego medido e a pergunta some
+function vaFimTraf(v, btn) {
+  const va = viagemAtiva; va.traf = v;
+  va.trechos.forEach(x => { if (!x.velGpx) x.traf = v; });
+  if (btn) { document.getElementById('va-fim-traf').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  vaGravar();
 }
 function vaFimUsarGps(i) { const x = viagemAtiva.trechos[i]; if (!x.gps) return; x.km = +x.gps.km.toFixed(1); x.kmFonte = 'gps'; vaGravar(); vaRenderFim(); }
 function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaRenderFim(); }
