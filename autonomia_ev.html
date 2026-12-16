@@ -858,8 +858,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <div class="panel" id="va-form">
       <p class="sl" id="va-trecho-titulo">Parada 1</p>
       <div class="g2">
-        <div class="fg"><label>SoC agora (%)</label><input type="number" id="va-soc-now" min="0" max="99" placeholder="ex: 42" oninput="calcTrecho()"></div>
-        <div class="fg" id="va-km-wrap"><label id="va-km-label">Odômetro agora (km)</label><input type="number" id="va-km" min="0" step="0.1" placeholder="ex: 12605" oninput="updateKmFeedback();calcTrecho()">
+        <div class="fg"><label>SoC agora (%)</label><input type="number" id="va-soc-now" min="0" max="99" placeholder="ex: 42" oninput="updateKmFeedback();calcTrecho()"></div>
+        <div class="fg" id="va-km-wrap"><label id="va-km-label">Odômetro agora (km)</label><input type="number" id="va-km" min="0" step="0.1" placeholder="ex: 12605" oninput="vaKmLeitura=null;updateKmFeedback();calcTrecho()">
           <div class="vel-calc" id="va-km-feedback"></div></div>
       </div>
       <div class="fg" style="margin-bottom:10px">
@@ -3082,7 +3082,7 @@ function iniciarViagem() {
 function vaLimparForm() {
   ['va-soc-now', 'va-km', 'va-local', 'va-ef-painel', 'va-dest-restante', 'va-soc-pos-recarga', 'va-total-pago', 'va-posto', 'va-oper'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
   document.getElementById('va-tipo').value = 'dc-fast';
-  vaRecarga = false; document.getElementById('va-recarga-tog').classList.remove('on'); document.getElementById('va-recarga-body').style.display = 'none';
+  vaKmLeitura = null; vaRecarga = false; document.getElementById('va-recarga-tog').classList.remove('on'); document.getElementById('va-recarga-body').style.display = 'none';
   vaDesnAuto = null; document.getElementById('va-local-rec').textContent = '';
   document.getElementById('va-trecho-result').style.display = 'none';
   document.getElementById('va-fb').textContent = '';
@@ -3115,12 +3115,37 @@ function vaMostrar() {
   updateViagemStats(); renderTrechos();
 }
 // Distância digitada no formulário → km do trecho (null se ainda não dá para saber)
+// Número menor que o odômetro: distância do trecho ou, se for maior que o já percorrido, distância desde a saída
+// (parcial do painel sem zerar). O usuário escolhe com um toque; sem escolha, vale a leitura com eficiência plausível.
+let vaKmLeitura = null;   // null (automático), 'trecho' ou 'saida'
+function vaKmEscolher(x) { vaKmLeitura = x; updateKmFeedback(); calcTrecho(); }
+// Eficiência plausível do trecho? Tolera 1% de arredondamento do SoC. null = não dá para julgar.
+function vaEfPlausivel(km, socI, socF) {
+  if (!(km > 0)) return null;
+  const pct = vehicle.batt * vehicle.util / 100, kwh = (socI - socF) * pct;
+  if (km >= 15 && km / (kwh + pct) > 15) return { ok: false, ef: kwh > 0 ? km / kwh : null };
+  if (kwh > pct && km / (kwh - pct) < 2) return { ok: false, ef: km / kwh };
+  return { ok: true, ef: kwh > 0 ? km / kwh : null };
+}
+function vaEfAviso(km, socI, socF) {
+  const p = vaEfPlausivel(km, socI, socF); if (!p || p.ok) return '';
+  return `⚠ ${vaNum(km, 1)} km com ${socI - socF}% de bateria ${p.ef ? 'daria ' + vaNum(p.ef, 1) + ' km/kWh' : 'é impossível'} — confira a distância e o SoC.`;
+}
 function vaKmDoForm() {
   const va = viagemAtiva; if (!va || va.metodo === 'gps') return null;
   const v = parseFloat(document.getElementById('va-km').value); if (isNaN(v) || v <= 0) return null;
   if (va.metodo === 'parcial') return { km: v, odo: null, como: 'parcial' };
   if (v >= va.odoUltimo) return { km: +(v - va.odoUltimo).toFixed(1), odo: v, como: 'odo' };
-  return { km: v, odo: +(va.odoUltimo + v).toFixed(1), como: 'trecho' };   // número menor que o odômetro: é a distância do trecho
+  const feito = +(va.odoUltimo - va.odoInicio).toFixed(1);
+  const rT = { km: v, odo: +(va.odoUltimo + v).toFixed(1), como: 'trecho' };
+  if (!(feito > 0 && v > feito)) return rT;
+  const rS = { km: +(v - feito).toFixed(1), odo: +(va.odoInicio + v).toFixed(1), como: 'saida', alt: rT };
+  rT.alt = rS;
+  if (vaKmLeitura === 'saida') return rS;
+  if (vaKmLeitura === 'trecho') return rT;
+  const sn = parseFloat(document.getElementById('va-soc-now').value);   // automático: a leitura plausível
+  if (!isNaN(sn)) { const pT = vaEfPlausivel(rT.km, va.socAtual, sn), pS = vaEfPlausivel(rS.km, va.socAtual, sn); if (pT && !pT.ok && pS && pS.ok) return rS; }
+  return rT;
 }
 function updateKmFeedback() {
   const fb = document.getElementById('va-km-feedback'); if (!fb || !viagemAtiva) return;
@@ -3128,7 +3153,13 @@ function updateKmFeedback() {
   if (va.metodo === 'gps') { fb.innerHTML = ''; return; }
   if (!r) { fb.innerHTML = va.metodo === 'odo' ? 'Último registro: ' + vaNum(va.odoUltimo, 1) + ' km no odômetro.' : 'Informe os km do trecho.'; return; }
   if (r.km < 0.5) { fb.innerHTML = '<span style="color:var(--warn)">⚠ Distância de ' + vaNum(r.km, 1) + ' km neste trecho — confira o valor.</span>'; return; }
-  fb.innerHTML = '= <strong>' + vaNum(r.km, 1) + ' km</strong> neste trecho' + (r.como === 'trecho' ? ' (menor que o odômetro: lido como a distância do trecho)' : '');
+  const v = document.getElementById('va-km').value;
+  let h = '= <strong>' + vaNum(r.km, 1) + ' km</strong> neste trecho' +
+    (r.como === 'trecho' ? ' (menor que o odômetro: lido como a distância do trecho)' : r.como === 'saida' ? ' (' + vaNum(+v, 1) + ' km desde a saída)' : '');
+  if (r.alt) h += `<br><a onclick="vaKmEscolher('${r.alt.como}')" style="color:var(--green-light);cursor:pointer;text-decoration:underline">${r.alt.como === 'saida' ? 'É a distância desde a saída? Usar ' + vaNum(r.alt.km, 1) + ' km neste trecho' : 'É a distância só deste trecho? Usar ' + vaNum(r.alt.km, 1) + ' km'}</a>`;
+  const sn = parseFloat(document.getElementById('va-soc-now').value), av = isNaN(sn) ? '' : vaEfAviso(r.km, va.socAtual, sn);
+  if (av) h += '<br><span style="color:var(--warn)">' + av + '</span>';
+  fb.innerHTML = h;
 }
 function calcTrecho() {
   const va = viagemAtiva, res = document.getElementById('va-trecho-result'); if (!va || !res) return;
@@ -3159,6 +3190,8 @@ function addTrecho(final) {
   if (sn > va.socAtual) { showToast('⚠ O SoC agora está maior que o da saída deste trecho (' + va.socAtual + '%). Se recarregou, informe o SoC de chegada e marque "Recarreguei aqui".', 'err', 7); return; }
   const r = vaKmDoForm();
   if (va.metodo !== 'gps' && !r) { showToast(va.metodo === 'odo' ? '⚠ Informe o odômetro agora (ou a distância do trecho).' : '⚠ Informe os km do trecho.', 'err', 4); return; }
+  const avEf = r ? vaEfAviso(r.km, va.socAtual, sn) : '';
+  if (avEf && !confirm(avEf.replace('⚠ ', '') + '\n\nRegistrar mesmo assim? (é possível corrigir os km no resumo final)')) return;
   let socPos = null;
   if (vaRecarga && !final) {
     socPos = parseFloat(document.getElementById('va-soc-pos-recarga').value);
@@ -3247,13 +3280,16 @@ function vaRenderFim() {
     `${t.length} trecho${t.length > 1 ? 's' : ''} · SoC ${va.socInicio}% → ${ultimo.socF}%<br>Confira os ${va.metodo === 'gps' ? '' : 'km e os '}horários de cada trecho; é possível corrigir aqui (útil se preencheu depois ou esqueceu de tocar em Retomar).`;
   document.getElementById('va-fim-trechos').innerHTML = t.map((x, i) => {
     const L = vaLinhaTrecho(x, i, va);
-    const g = x.gps ? `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px">GPX: ${vaNum(x.gps.km, 1)} km · ${Math.round(x.gps.vMed)} km/h em movimento${x.gps.perdMin ? ' · sinal perdido ' + x.gps.perdMin + ' min' : ''}</div>` : '';
+    const difGps = x.gps && x.km > 0 && x.kmFonte !== 'gps' && Math.abs(x.gps.km - x.km) / x.km > 0.08;
+    const g = x.gps ? `<div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:3px">GPX: ${vaNum(x.gps.km, 1)} km · ${Math.round(x.gps.vMed)} km/h em movimento${x.gps.perdMin ? ' · sinal perdido ' + x.gps.perdMin + ' min' : ''}${difGps ? ` · <a onclick="vaFimUsarGps(${i})" style="color:var(--green-light);cursor:pointer;text-decoration:underline">usar km do GPX</a>` : ''}</div>` : '';
+    const avEf = x.km > 0 ? vaEfAviso(x.km, x.socI, x.socF) : '';
+    const efAviso = avEf ? `<div style="font-size:10px;color:var(--warn);font-family:var(--mono);margin-top:3px">${avEf}</div>` : '';
     const q = vaVelTrecho(x), hm = ts => ts ? vaHora(ts) : '';
     const vAviso = q.bruta ? `<div style="font-size:10px;color:var(--warn);font-family:var(--mono);margin-top:3px">⚠ Velocidade implausível (${Math.round(q.bruta)} km/h): os horários não batem com a distância; ignorada. Corrija os horários ou importe o GPX.</div>` : '';
     return `<div class="trecho-card"><div class="trecho-hdr"><span class="trecho-title">Trecho ${x.n}: ${escH(L.de)} → ${escH(L.ate)}</span></div>
       <div style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:11px;color:var(--text3);font-family:var(--mono)">saída <input type="time" value="${hm(x.t0)}" onchange="vaFimHora(${i},'t0',this.value)" style="width:auto"> chegada <input type="time" value="${hm(x.t1)}" onchange="vaFimHora(${i},'t1',this.value)" style="width:auto"></div>
       <div style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="number" step="0.1" min="0" value="${x.km != null ? x.km : ''}" placeholder="km" style="width:110px" oninput="vaFimKm(${i},this.value)"><span style="font-size:11px;color:var(--text3);font-family:var(--mono)">km${x.kmFonte === 'gps' ? ' (GPX)' : ''}</span></div>
-      <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${vAviso}${g}</div>`;
+      <div class="trecho-meta">${L.partes.map(p => '<span>' + p + '</span>').join('')}</div>${efAviso}${vAviso}${g}</div>`;
   }).join('');
   document.getElementById('va-gpx-hint').textContent = va.metodo === 'gps'
     ? 'Distância pelo GPS: importe o GPX gravado durante a viagem. Ele é dividido pelos horários das paradas e dá a distância, a velocidade e as subidas e descidas de cada trecho. As coordenadas não são guardadas.'
@@ -3289,6 +3325,7 @@ function vaFimData(v) {
   va.trechos.forEach(x => { if (x.t0) x.t0 += delta; if (x.t1) x.t1 += delta; });
   vaGravar(); vaRenderFim();
 }
+function vaFimUsarGps(i) { const x = viagemAtiva.trechos[i]; if (!x.gps) return; x.km = +x.gps.km.toFixed(1); x.kmFonte = 'gps'; vaGravar(); vaRenderFim(); }
 function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaRenderFim(); }
 function vaFimEco() {
   const t = viagemAtiva.trechos, el = document.getElementById('va-fim-eco');
@@ -3362,6 +3399,8 @@ function vaGpxAplicar(nome, texto) {
 function vaSalvarViagem() {
   const va = viagemAtiva; if (!va) return;
   const t = va.trechos;
+  const ruins = t.filter(x => x.km > 0 && vaEfAviso(x.km, x.socI, x.socF));
+  if (ruins.length && !confirm('Trecho ' + ruins.map(x => x.n).join(', ') + ': a eficiência ficou impossível (confira a distância e o SoC).\n\nSalvar mesmo assim?')) return;
   if (t.some(x => !(x.km > 0))) { showToast(va.metodo === 'gps' && !va.gpxNome ? '⚠ Importe o GPX (ou digite os km de cada trecho).' : '⚠ Falta a distância de algum trecho.', 'err', 5); return; }
   // Velocidade de cada trecho: a do GPX (em movimento) ou km ÷ tempo entre a partida e a chegada
   t.forEach(x => { if (!x.velGpx) x.vel = vaVelTrecho(x).v; });
