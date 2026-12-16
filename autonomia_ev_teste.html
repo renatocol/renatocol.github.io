@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="61">
+<meta name="version" content="62">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -796,6 +796,14 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     </div>
     <div class="hint" id="va-metodo-hint"></div>
     <div class="fg" id="va-odo-inicio-wrap" style="margin-top:8px"><label>Odômetro ao sair (km)</label><input type="number" id="va-odo-inicio" min="0" step="0.1" placeholder="ex: 12450"></div>
+    <div class="seg-label" style="margin-top:10px">Bateria carregada em</div>
+    <div class="seg-ctrl" id="va-carga-ctrl">
+      <button class="seg-btn active" onclick="setVaCarga('casa',this)">Casa</button>
+      <button class="seg-btn" onclick="setVaCarga('dc-fast',this)">Eletroposto</button>
+      <button class="seg-btn" onclick="setVaCarga(null,this)">Não sei</button>
+    </div>
+    <div class="hint" id="va-carga-hint"></div>
+    <div class="fg" id="va-carga-tarifa-wrap" style="display:none;margin-top:6px"><label>Tarifa paga (R$/kWh) — opcional</label><input type="number" id="va-carga-tarifa" min="0" step="0.01" placeholder="ex: 2.20"></div>
     <div class="seg-label" style="margin-top:10px">Ar-condicionado</div>
     <div class="seg-ctrl" id="va-ctrl-ac">
       <button class="seg-btn" onclick="setVaAc(0,this)">Desl.</button>
@@ -3037,7 +3045,28 @@ function confirmDel(id) {
 // ─── VIAGEM ATIVA (v61) ───────────────────────────────────────────────────────
 // Horários automáticos; condições definidas uma vez ao sair; distância pelo odômetro, pelo parcial do
 // painel ou pelo GPX importado ao final. A viagem em andamento fica guardada no aparelho (SK.va).
-let vaMetodo = 'odo', vaRecarga = false, vaDesnAuto = null;
+let vaMetodo = 'odo', vaRecarga = false, vaDesnAuto = null, vaCarga = 'casa';
+// Custo: a energia de cada trecho vem da última carga antes dele — a de saída (Casa/Eletroposto) até a primeira
+// recarga na estrada; depois, a dessa recarga (total pago ÷ kWh que entraram, ou a tarifa de casa se foi em casa).
+function setVaCarga(v, btn) {
+  vaCarga = v;
+  if (btn) { document.getElementById('va-carga-ctrl').querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+  document.getElementById('va-carga-tarifa-wrap').style.display = v === 'dc-fast' ? 'block' : 'none';
+  document.getElementById('va-carga-hint').textContent = v === 'casa' ? 'A energia até a primeira recarga na estrada usa a tarifa de casa da Config (R$ ' + gpxNum(cfg.tarifa || 0, 2) + '/kWh, com a perda AC).'
+    : v === 'dc-fast' ? 'A energia até a primeira recarga na estrada usa a tarifa informada (vazia: a aba Economia estima pelo preço médio de eletroposto).'
+    : 'Sem custo até a primeira recarga na estrada; a aba Economia estima pelo preço médio de eletroposto.';
+}
+function vaPrecificar(va) {
+  if (!va.carga) return;   // viagem iniciada na v61: mantém como estava
+  const pct = vehicle.batt * vehicle.util / 100;
+  let cur = { tipo: va.carga.tipo, tarifa: va.carga.tarifa || null, porKwh: null };
+  va.trechos.forEach(x => {
+    x.tipo = cur.tipo; x.tarifa = cur.tarifa;
+    x.total = cur.porKwh ? +(vaKwhTrecho(x) * cur.porKwh).toFixed(2) : null;
+    if (x.recarga) { const r = x.recarga, kwhAdd = (x.socPosRecarga - x.socF) * pct;
+      cur = { tipo: r.tipo, tarifa: null, porKwh: r.total > 0 && kwhAdd > 0 ? r.total / kwhAdd : null }; }
+  });
+}
 const VA_METODO_HINT = {
   odo: 'A cada parada, digite a leitura do odômetro; o app calcula a distância do trecho. Se preferir, digite a distância do trecho (um número menor que o odômetro), que também vale.',
   parcial: 'Zere o parcial (trip) do painel ao sair e a cada parada, e informe os km do trecho, com a casa decimal.',
@@ -3072,7 +3101,8 @@ function iniciarViagem() {
     origem: document.getElementById('va-origem').value.trim(), destino: document.getElementById('va-destino').value.trim(),
     metodo: vaMetodo, odoInicio: vaMetodo === 'odo' ? odo : null, odoUltimo: vaMetodo === 'odo' ? odo : null,
     modo: document.getElementById('va-modo-inicio').value, ac: vaAcVal, ocup: vaOcupVal, traf: vaTrafVal,
-    perfilManual: vaPerfil, trechos: [], parado: null, encerrando: false, gpxNome: null };
+    perfilManual: vaPerfil, trechos: [], parado: null, encerrando: false, gpxNome: null,
+    carga: { tipo: vaCarga, tarifa: vaCarga === 'dc-fast' ? (parseFloat(document.getElementById('va-carga-tarifa').value) || null) : null } };
   vaGravar();
   vaLimparForm();
   vaMostrar();
@@ -3202,8 +3232,8 @@ function addTrecho(final) {
     km: r ? r.km : null, kmFonte: r ? r.como : null, t0: va.partidaTs || null, t1: agora,
     local, desn: vaDesnAuto, efPainel: parseFloat(document.getElementById('va-ef-painel').value) || null,
     destRestante: parseFloat(document.getElementById('va-dest-restante').value) || null,
-    tipo: socPos != null ? document.getElementById('va-tipo').value : null,
-    total: socPos != null ? (parseFloat(document.getElementById('va-total-pago').value) || null) : null, tarifa: null,
+    tipo: null, total: null, tarifa: null,   // custo da energia DESTE trecho: preenchido ao salvar (vaPrecificar)
+    recarga: socPos != null ? { tipo: document.getElementById('va-tipo').value, total: parseFloat(document.getElementById('va-total-pago').value) || null } : null,
     posto: socPos != null ? document.getElementById('va-posto').value.trim() : '', oper: socPos != null ? document.getElementById('va-oper').value.trim() : '',
     modo: va.modo, ac: va.ac, ocup: va.ocup, traf: va.traf, topo: 0, temp: null, vel: null };
   va.trechos.push(x);
@@ -3329,6 +3359,7 @@ function vaFimUsarGps(i) { const x = viagemAtiva.trechos[i]; if (!x.gps) return;
 function vaFimKm(i, v) { const x = viagemAtiva.trechos[i], n = parseFloat(v); x.km = isNaN(n) || n <= 0 ? null : n; if (x.km != null && x.kmFonte !== 'gps') x.kmFonte = x.kmFonte || 'manual'; vaGravar(); vaRenderFim(); }
 function vaFimEco() {
   const t = viagemAtiva.trechos, el = document.getElementById('va-fim-eco');
+  vaPrecificar(viagemAtiva);
   el.innerHTML = t.every(x => x.km > 0) ? ecoLinhaHtml({ km: t.reduce((s, x) => s + x.km, 0), trechos: t }) : '';
 }
 function vaGpxArquivo(input) {
@@ -3410,10 +3441,11 @@ function vaSalvarViagem() {
   const perfilFinal = va.perfilManual === 'auto' ? (avgVel ? inferirPerfil(avgVel) : 'misto') : va.perfilManual;
   const fonte = va.perfilManual === 'auto' ? (avgVel ? ' (inferido)' : ' (sem horários: misto)') : ' (manual)';
   let tc = 0, hc = false;
+  vaPrecificar(va);
   t.forEach(x => { const r = custoTrecho(vaKwhTrecho(x), x.tipo, x.tarifa, x.total); if (r) { tc += r.c; hc = true; } });
   const destF = document.getElementById('va-fim-dest').value.trim() || (t[t.length - 1].local || va.destino || '');
   const trafF = t.reduce((s, x) => s + (x.traf || 0) * vaKwhTrecho(x), 0) / tw;
-  const ultTipo = [...t].reverse().find(x => x.tipo);
+  const ultTipo = [...t].reverse().find(x => x.tipo) || (va.carga ? { tipo: va.carga.tipo || 'dc-fast' } : null);
   trips.push({ id: Date.now(), data: gpxDataLocal(new Date(va.inicioTs)), perfil: perfilFinal, modo: va.modo,
     orig: va.origem || '', dest: destF, socI: va.socInicio, socF: t[t.length - 1].socF, km: tk, kwhReal: tw, autR: null,
     vel: avgVel || velFallback(perfilFinal), velCalc: !!avgVel, temp: 25, ac: va.ac, traf: trafF, ocup: va.ocup, topo: 0,
@@ -3433,6 +3465,7 @@ function resetVaUI() {
   ['va-origem', 'va-destino', 'va-odo-inicio', 'va-fim-dest'].forEach(id => document.getElementById(id).value = '');
   ['va-origem-rec', 'va-destino-rec', 'va-gpx-info'].forEach(id => document.getElementById(id).textContent = '');
   document.getElementById('va-modo-inicio').value = 'padrao';
+  document.getElementById('va-carga-tarifa').value = ''; setVaCarga('casa', document.querySelector('#va-carga-ctrl .seg-btn'));
   document.getElementById('va-soc-inicio').value = 100;
   document.getElementById('va-perfil-ctrl').querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   document.getElementById('va-perfil-hint').innerHTML = HINTS['auto'];
@@ -3446,7 +3479,7 @@ function resetVaUI() {
 // Ao abrir o app: retoma a viagem ativa guardada
 function vaRestaurar() {
   let v = null; try { v = JSON.parse(localStorage.getItem(SK.va) || 'null'); } catch (e) {}
-  setVaMetodo('odo', null);
+  setVaMetodo('odo', null); setVaCarga('casa', null);
   if (!v || v.v !== 2 || !Array.isArray(v.trechos)) return;
   viagemAtiva = v; vaPerfil = v.perfilManual || 'auto';
   vaMostrar(); switchTab('recarga');   // reabre na viagem em andamento
@@ -3853,7 +3886,7 @@ function trechosHtml(t) {
     const efpx = kwh > 0 && kgx && kpx >= 0.25 * kwh && rx.fonte !== 'botao' ? 'no plano ' + (x.km / kpx).toFixed(2) : '';
     const det = [x.km + ' km', x.socI + '%→' + x.socF + '%', ef + ' km/kWh', efpx, x.efPainel ? 'painel ' + (100 / x.efPainel).toFixed(2) : '', x.vel ? Math.round(x.vel) + ' km/h' : '',
       rx && rx.fonte === 'gpx' ? '↑' + rx.ganho + ' ↓' + rx.perda + ' m' : (x.desn ? (x.desn > 0 ? '↑' : '↓') + Math.abs(x.desn) + ' m' : ''), x.local ? escH(x.local) : '', x.posto ? escH(x.posto) : ''].filter(Boolean).join(' · ');
-    return `<div style="padding:4px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--text2)">Trecho ${x.n}</span> · ${det}${x.socPosRecarga != null ? `<br><span style="color:var(--green-light)">⚡ recarregado até ${x.socPosRecarga}%</span>` : ''}</div>`;
+    return `<div style="padding:4px 0;border-bottom:1px dashed var(--border)"><span style="color:var(--text2)">Trecho ${x.n}</span> · ${det}${x.socPosRecarga != null ? `<br><span style="color:var(--green-light)">⚡ recarregado até ${x.socPosRecarga}%${x.recarga ? ' · ' + (TIPO_LABEL[x.recarga.tipo] || x.recarga.tipo) + (x.recarga.total ? ' · R$ ' + x.recarga.total.toFixed(2).replace('.', ',') : '') : ''}</span>` : ''}</div>`;
   }).join('');
   return `<details style="margin-bottom:8px;font-size:10px;font-family:var(--mono);color:var(--text3)"><summary style="cursor:pointer;color:var(--green-light)">${t.trechos.length} trecho${t.trechos.length > 1 ? 's' : ''} (Viagem ativa)</summary><div style="margin-top:4px">${rows}</div></details>`;
 }
@@ -4117,7 +4150,7 @@ function renderStats() {
     return`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
         <span class="tag tag-${t.perfil}">${t.perfil}</span>${mTag}
-        <span style="font-family:var(--mono);font-size:11px;color:var(--text2)">${t.data}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--text2)">${dataBr(t.data) || escH(t.data || '')}</span>
         <span style="font-family:var(--mono);font-size:11px;color:var(--text3)">${t.socI}%→${t.socF}%</span>
         ${local?`<span style="font-family:var(--mono);font-size:10px;color:var(--text3)">${local}</span>`:''}
         ${ctxStr?`<span style="font-family:var(--mono);font-size:10px;color:var(--text3);opacity:0.75">${ctxStr}</span>`:''}
