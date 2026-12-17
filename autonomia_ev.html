@@ -4313,7 +4313,14 @@ function plUrlRota(orig, dest, pts) {
   if (!pts.length && vm) pts = [{ lat: vm.lat, lon: vm.lon }];   // sem posto marcado: passa pela cidade escolhida
   orig = plMapsTxt(orig, true); dest = plMapsTxt(dest, false);
   return 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (orig ? '&origin=' + encodeURIComponent(orig) : '') + '&destination=' + encodeURIComponent(dest)
-    + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(p => p.lat + ',' + p.lon).join('|')) : '');
+    + (pts.length ? '&waypoints=' + encodeURIComponent(pts.map(plPontoMaps).join('|')) : '');
+}
+// Parada para o Google Maps: o endereço do posto quando tem rua e número (o Google acha a porta certa);
+// senão (sem número, S/N, rodovia/km, texto que não é endereço), as coordenadas, que o Google prende à via mais próxima.
+function plPontoMaps(p) {
+  const e = String(p.end || '').replace(/\|/g, ' ').trim();
+  const bom = p.cid && p.uf && /[A-Za-zÀ-ú]{3,}/.test(e) && /\d/.test(e) && !/\bkm\b|rodovia|\brod\.|\bbr-?\s?\d|\bs\/n\b/i.test(e);
+  return bom ? e + ', ' + p.cid + ' - ' + p.uf : p.lat + ',' + p.lon;
 }
 // Depois de montar o roteiro automático: descarta marcações de paradas que não existem mais e atualiza o link
 // Plano automático com parada longe de postos conhecidos: aviso no topo do roteiro e atalho para o plano com postos reais
