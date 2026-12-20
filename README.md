@@ -13,17 +13,33 @@ App para quem tem carro elétrico: mostra o consumo real, a autonomia e quanto v
 
 **Funcionalidades:**
 
-Economia real em relação à gasolina ou ao etanol: no total, por mês, por ano, por viagem e nos trajetos frequentes, com projeção anual no seu ritmo de uso. O custo considera as perdas na recarga.
+Economia: veja quanto você economiza em relação a um carro a gasolina ou etanol — no total, por mês, por ano, por viagem e nos trajetos recorrentes — e projete a economia anual no seu ritmo de uso. O custo considera as perdas na recarga.
 
-Calculadora de autonomia com modelo físico de consumo que se ajusta aos seus dados reais, considerando velocidade, temperatura, ar-condicionado, tráfego, número de ocupantes e topografia.
+Calculadora de autonomia: estima quantos km você roda com a bateria atual, considerando velocidade, temperatura, ar-condicionado, tráfego, número de ocupantes e relevo; com o desnível em metros, o app calcula a energia gasta nas subidas e a recuperada nas descidas.
 
-Registro de viagens ponta a ponta ou trecho a trecho (Viagem ativa), histórico com gráficos de eficiência e planejamento de viagens longas com paradas de recarga.
+Registro de viagens ponta a ponta ou trecho a trecho (Viagem ativa), com cálculo automático de consumo (kWh/100 km), eficiência, velocidade média, custo por km e comparação com o painel do veículo. Na Viagem ativa, os horários são marcados automaticamente a cada parada e a distância pode vir do odômetro, do painel ou do trajeto gravado no GPS.
 
-Tema claro/escuro, exportação/importação de dados em JSON e funcionamento offline.
+Importe o trajeto gravado por GPS (arquivo GPX) e distância, horários, paradas e desnível são preenchidos automaticamente.
+
+Histórico com gráficos de eficiência por viagem e ao longo dos km acumulados, além de ajuste automático do modelo ao seu consumo real, separado para cidade, estrada e trajetos mistos.
+
+Planejamento de viagens longas: calcula as paradas de recarga e o tempo estimado com base no seu consumo real. Escolha origem e destino entre os municípios do Brasil ou os seus lugares salvos (Casa, Trabalho), e o desnível é calculado pelas altitudes. Informe o tempo de rota do Google Maps para estimar a duração com as recargas incluídas.
+
+Eletropostos rápidos (DC): veja os postos no caminho, na ordem da viagem, e os sugeridos para cada parada; busque por cidade, rodovia ou rede, ou veja os mais próximos de você; abra o mapa do Open Charge Map ou trace a rota até o posto no Google Maps.
+
+Sugestão de paradas: o app sugere onde recarregar ao longo da rota, com folga de segurança e preferência por carregadores de 50 kW ou mais. Indique uma cidade em "Passando por" para seguir o caminho que você prefere e abra a rota completa, com as paradas, no Google Maps.
+
+Avisos de segurança: o app indica quando uma parada fica longe de postos conhecidos ou quando a bateria chegaria abaixo da margem escolhida.
+
+Funciona com qualquer veículo elétrico: informe capacidade da bateria, autonomia Inmetro e WLTP, tipo de carroceria, dimensões, pneus e peso — o app deriva os coeficientes do modelo automaticamente.
+
+Tema claro/escuro, exportação/importação de dados em JSON e funcionamento offline, inclusive a lista de eletropostos.
+
+Dados de eletropostos: Open Charge Map (CC BY 4.0). Coordenadas e altitudes dos municípios: IBGE.
 
 **Tecnologia:** HTML · CSS · JavaScript puro · SVG · localStorage · Android (Trusted Web Activity)
 
-© 2026 Renato Perim Colistete · desenvolvido com assistência de Claude (Anthropic)
+© 2026 Renato Perim Colistete · Desenvolvido com assistência de Claude (Anthropic) · Todos os direitos reservados
 
 ---
 
