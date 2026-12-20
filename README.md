@@ -9,7 +9,9 @@ Repositório de aplicativos e simuladores desenvolvidos com HTML, CSS e JavaScri
 ### 🔋 Autonomia EV — disponível no Google Play
 **[Baixar no Google Play](https://play.google.com/store/apps/details?id=io.github.renatocol.autonomia_ev)** · [versão web: renatocol.github.io/autonomia_ev.html](https://renatocol.github.io/autonomia_ev.html)
 
-App para quem tem carro elétrico: mostra o consumo real, a autonomia e quanto você economiza em relação a um carro a gasolina ou etanol. Funciona com qualquer veículo elétrico e é gratuito, sem anúncios, sem cadastro e sem compras internas. Os dados ficam salvos só no seu dispositivo.
+Autonomia EV mostra o consumo real e a autonomia do seu carro elétrico. É 100% gratuito, sem anúncios, sem cadastro e sem compras internas. Todos os dados ficam salvos no seu dispositivo; nenhuma informação é enviada para servidores externos.
+
+Configure o seu carro elétrico uma vez e o app elabora automaticamente um modelo físico de consumo, que se ajusta aos seus dados reais de uso a cada viagem registrada. Assim, a estimativa de autonomia passa a refletir o seu jeito de dirigir e não somente os números dos fabricantes de carros elétricos.
 
 **Funcionalidades:**
 
