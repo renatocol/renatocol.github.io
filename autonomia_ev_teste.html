@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="version" content="63">
+<meta name="version" content="64">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f1a14">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -507,10 +507,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <div class="sdiv">Auxiliares</div>
     <div class="seg-label">Ar-condicionado</div>
     <div class="seg-ctrl" id="ctrl-ac">
-      <button class="seg-btn active" onclick="setCalcAc(0,this)">Desl.</button>
-      <button class="seg-btn" onclick="setCalcAc(0.8,this)">Fraco</button>
-      <button class="seg-btn" onclick="setCalcAc(1.5,this)">Mod.</button>
-      <button class="seg-btn" onclick="setCalcAc(2,this)">Forte</button>
+      <button class="seg-btn active" onclick="setCalcAc(0,this)">Desligado</button>
+      <button class="seg-btn" onclick="setCalcAc(-1,this)">Automático</button>
     </div>
     <div class="seg-label" style="margin-top:8px">Tráfego / paradas</div>
     <div class="seg-ctrl" id="ctrl-traf">
@@ -699,15 +697,13 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <p style="font-size:11px;color:var(--text3);font-family:var(--mono);margin:5px 0 10px">A velocidade é calculada sobre o tempo <strong style="color:var(--text2)">em movimento</strong> (total − paradas).</p>
     <input type="hidden" id="f-vel" value="0">
     <div class="g2" style="margin-bottom:4px">
-      <div class="fg"><label>Temperatura (°C) — opcional</label><input type="number" id="f-temp" min="-15" max="50" placeholder="ex: 28" oninput="previewLog()"></div>
+      <div class="fg"><label>Temperatura (°C) — opcional</label><input type="number" id="f-temp" min="-15" max="55" placeholder="ex: 28" oninput="previewLog()"></div>
     </div>
     <p class="sdiv">Auxiliares</p>
     <div class="seg-label">Ar-condicionado</div>
     <div class="seg-ctrl" id="log-ctrl-ac">
-      <button class="seg-btn" onclick="setLogAc(0,this)">Desl.</button>
-      <button class="seg-btn active" onclick="setLogAc(0.8,this)">Fraco</button>
-      <button class="seg-btn" onclick="setLogAc(1.5,this)">Mod.</button>
-      <button class="seg-btn" onclick="setLogAc(2,this)">Forte</button>
+      <button class="seg-btn" onclick="setLogAc(0,this)">Desligado</button>
+      <button class="seg-btn active" onclick="setLogAc(-1,this)">Automático</button>
     </div>
     <div class="seg-label" style="margin-top:8px">Tráfego / paradas</div>
     <div class="seg-ctrl" id="log-ctrl-traf">
@@ -806,10 +802,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
     <div class="fg" id="va-carga-tarifa-wrap" style="display:none;margin-top:6px"><label>Tarifa paga (R$/kWh) — opcional</label><input type="number" id="va-carga-tarifa" min="0" step="0.01" placeholder="ex: 2.20"></div>
     <div class="seg-label" style="margin-top:10px">Ar-condicionado</div>
     <div class="seg-ctrl" id="va-ctrl-ac">
-      <button class="seg-btn" onclick="setVaAc(0,this)">Desl.</button>
-      <button class="seg-btn active" onclick="setVaAc(0.8,this)">Fraco</button>
-      <button class="seg-btn" onclick="setVaAc(1.5,this)">Mod.</button>
-      <button class="seg-btn" onclick="setVaAc(2,this)">Forte</button>
+      <button class="seg-btn" onclick="setVaAc(0,this)">Desligado</button>
+      <button class="seg-btn active" onclick="setVaAc(-1,this)">Automático</button>
     </div>
     <div class="seg-label" style="margin-top:8px">Ocupantes</div>
     <div class="seg-ctrl" id="va-ctrl-ocup">
@@ -887,7 +881,7 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       </div>
       <div class="g2">
         <div class="fg"><label>Painel: kWh/100 km do trecho — opcional</label><input type="number" id="va-ef-painel" min="0" step="0.1" placeholder="ex: 15.2" oninput="calcTrecho()"></div>
-        <div class="fg"><label>Temperatura externa (°C) — opcional</label><input type="number" id="va-temp" min="-10" max="50" step="1" placeholder="ex: 28"></div>
+        <div class="fg"><label>Temperatura externa (°C) — opcional</label><input type="number" id="va-temp" min="-10" max="55" step="1" placeholder="ex: 28"></div>
       </div>
       <div id="va-trecho-result" style="display:none;margin-bottom:8px"><div id="va-trecho-metrics"></div></div>
       <div class="g2" style="margin-top:6px">
@@ -1132,6 +1126,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: 
       <span>Descontar energia restante ao chegar no custo da viagem</span>
     </div>
     <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7">Ativo: custo reflete apenas energia consumida (viagens ponto a ponto). Inativo: considera toda energia carregada (viagens circulares).</div>
+    <p class="sdiv">Ar-condicionado</p>
+    <div class="fg"><label>Temperatura da cabine no Automático (°C)</label><input type="number" id="cfg-ac-set" min="16" max="30" step="0.5" placeholder="24" onchange="onAcSet(this.value)"></div>
+    <div style="font-size:11px;color:var(--text3);font-family:var(--mono);line-height:1.7;margin-bottom:10px">Com o ar no Automático, o app estima o gasto do ar pela diferença entre a temperatura externa informada e a da cabine: quase nada até essa temperatura e cada vez mais acima dela, até o máximo do compressor (por volta de 45 °C lá fora).</div>
     <p class="sdiv">Perdas na recarga</p>
     <div class="g2">
       <div class="fg"><label>AC — casa, AC lento e rápido (%)</label><input type="number" id="cfg-perda-ac" min="0" max="25" step="0.5" placeholder="10" onchange="onPerdaField('perdaAC',this.value)"></div>
@@ -1410,10 +1407,11 @@ const ECO_LIM = { precoGas:[4,9], precoEta:[3,7], kmlGas:[5,25], kmlEta:[3,20], 
 const PERDA_LIM = [0,25], TARIFA_LIM = [0.10,3.00];
 function clampN(v, lim) { v = parseFloat(v); if (isNaN(v)) return null; return Math.min(lim[1], Math.max(lim[0], v)); }
 function normCfg(c) {
-  c = Object.assign({ tarifa:0.95, desconto:true, perdaAC:10, perdaDC:7 }, (c && typeof c === 'object') ? c : {});
+  c = Object.assign({ tarifa:0.95, desconto:true, perdaAC:10, perdaDC:7, acSet:24 }, (c && typeof c === 'object') ? c : {});
   const ac = clampN(c.perdaAC, PERDA_LIM), dc = clampN(c.perdaDC, PERDA_LIM);
   c.perdaAC = ac == null ? 10 : ac; c.perdaDC = dc == null ? 7 : dc;
   const tf = parseFloat(c.tarifa); c.tarifa = tf > 0 ? tf : 0.95;
+  const as = parseFloat(c.acSet); c.acSet = as >= 16 && as <= 30 ? as : 24;
   const e = Object.assign({}, ECO_DEFAULT, (c.eco && typeof c.eco === 'object') ? c.eco : {});
   Object.keys(ECO_LIM).forEach(k => {
     if (e[k] == null || e[k] === '') { e[k] = ECO_DEFAULT[k]; return; }
@@ -1538,6 +1536,10 @@ function onEcoProj(k, val, viaSlider) {
   ecoRenderProj(viaSlider ? k : null);
 }
 function ecoProjAuto(k) { cfg.eco[k] = null; saveCfg(); ecoRenderProj(); }
+function onAcSet(val) {
+  const v = parseFloat(val); cfg.acSet = v >= 16 && v <= 30 ? v : 24;
+  document.getElementById('cfg-ac-set').value = cfg.acSet; saveCfg(); computeCalib(); updateCalc();
+}
 function onPerdaField(k, val) {
   const v = clampN(val, PERDA_LIM);
   cfg[k] = v == null ? (k === 'perdaDC' ? 7 : 10) : v;
@@ -2079,11 +2081,11 @@ let vehicle  = Object.assign({}, VEH_DEFAULT, JSON.parse(localStorage.getItem(SK
 let trips    = JSON.parse(localStorage.getItem(SK.trips)||'[]');
 let cfg      = normCfg(JSON.parse(localStorage.getItem(SK.cfg)||'null'));
 let margin   = 10, plMargem = 20;
-let calcAcVal=0, calcTrafVal=0, logAcVal=0.8, logTrafVal=0;
+let calcAcVal=0, calcTrafVal=0, logAcVal=-1, logTrafVal=0;   // ac: 0 desligado, -1 automático (v64); valores > 0 = kW fixos das viagens antigas
 let calcOcup=1, calcTopo=0, calcPerfil='urbano';
 let logOcupVal=1, logTopoVal=0;
 // Estado por trecho da Viagem ativa — independente do Registrar viagem
-let vaAcVal=0.8, vaTrafVal=0, vaOcupVal=1, vaTopoVal=0;
+let vaAcVal=-1, vaTrafVal=0, vaOcupVal=1, vaTopoVal=0;
 let statsFilter = 'todos';
 let viagemAtiva = null;
 let vaPerfil = 'auto';
@@ -2220,7 +2222,19 @@ function consumoBase(vel, nOcup, topo) {
 }
 
 // ─── TEMPERATURE & CALC ───────────────────────────────────────────────────────
+// Ar-condicionado no Automático: o carro mantém a cabine na temperatura escolhida (Config, padrão 24 °C) e a potência
+// depende do calor lá fora: ~0,3 kW de ventilação até a temperatura da cabine, +0,13 kW por grau acima, até 3 kW.
+// O frio continua no fator de temperatura (tempF). Temperatura externa limitada a 45 °C: o sensor do carro exagera no
+// asfalto da cidade e, a 45 °C, o compressor já está no máximo. Sem temperatura informada: 0,8 kW (o antigo "Fraco").
+const TEMP_MAX_CALC = 45;
+function acPotencia(ac, t) {
+  if (ac >= 0) return ac || 0;   // desligado (0) ou kW fixos das viagens registradas antes da v64
+  if (t == null || isNaN(t)) return 0.8;
+  const set = cfg.acSet || 24, tc = Math.min(t, TEMP_MAX_CALC);
+  return tc <= set ? 0.3 : Math.min(3, 0.3 + (tc - set) * 0.13);
+}
 function tempF(t) {
+  t = Math.min(t, TEMP_MAX_CALC);
   if(t < 0)  return 1.35;
   if(t < 10) return 1 + (10-t)*0.025;
   if(t < 30) return 1.0;
@@ -2228,7 +2242,8 @@ function tempF(t) {
 }
 
 function calcC(v, t, ac, tr, cal, nOcup, topo, perfil) {
-  let r = (consumoBase(v, nOcup||1, topo||0) * tempF(t) + (v > 0 ? ac/v : 0)) * (1 + tr/100);
+  const tt = (t == null || isNaN(t)) ? 25 : t;
+  let r = (consumoBase(v, nOcup||1, topo||0) * tempF(tt) + (v > 0 ? acPotencia(ac, t)/v : 0)) * (1 + tr/100);
   if(cal && calibration.active) r *= calScale(perfil || perfilDaVel(v));
   return Math.max(0.05, r);
 }
@@ -2242,7 +2257,7 @@ function computeCalib() {
     if (t.vel && (t.vel < 3 || t.vel > 150)) return;   // velocidade implausível (erro de registro): fora da calibração
     const kp = tripKwhPlano(t); if (kp == null || !(t.km > 0)) return;   // viagens com desnível: compara só a parte "no plano"
     const real = kp / t.km;
-    const pred = calcC(t.vel||90, t.temp||25, t.ac||0.8, t.traf||0, false, t.ocup||1, 0);   // relevo já descontado (v61)
+    const pred = calcC(t.vel||90, t.temp, t.ac == null ? 0.8 : t.ac, t.traf||0, false, t.ocup||1, 0);   // relevo já descontado (v61)
     const r = real / pred; s += r; n++;
     if (PERFIS.includes(t.perfil)) { (pp[t.perfil] = pp[t.perfil] || {s:0, n:0}); pp[t.perfil].s += r; pp[t.perfil].n++; }
   });
@@ -2265,6 +2280,16 @@ function realAvgEf(arr) {
   return tw > 0 ? tk/tw : null;
 }
 
+// Tempo de viagem: "rodando" = km ÷ velocidade média em movimento; "com paradas" = da partida à chegada
+function tripTempos(t) {
+  const rod = t.velCalc && t.vel > 0 && t.km > 0 ? t.km / t.vel * 60 : null;
+  let tot = null;
+  if (t.trechos && t.trechos.length && t.trechos[0].t0 && t.trechos[t.trechos.length - 1].t1) tot = (t.trechos[t.trechos.length - 1].t1 - t.trechos[0].t0) / 60000;
+  else { const a = timeToMin(t.horaIni || ''), b = timeToMin(t.horaFim || ''); if (a !== null && b !== null) { tot = b - a; if (tot <= 0) tot += 1440; } }
+  if (tot != null && rod != null && tot < rod - 2) tot = null;   // horários incoerentes com a velocidade
+  return { rod, tot };
+}
+function fmtMin(m) { m = Math.round(m); return (m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + ' min'); }
 function tripCostPerKm(t) {
   const i = tripCustoInfo(t, false);
   return i && t.km > 0 ? i.custo / t.km : null;
@@ -2697,7 +2722,7 @@ const profiles = {
   misto:   {vel:60,  soc:80, temp:25, acIdx:1, trafIdx:1},
   estrada: {vel:100, soc:90, temp:28, acIdx:1, trafIdx:0}
 };
-const acVals=[0,0.8,1.5,2], trafVals=[0,12,25,40];
+const acVals=[0,-1], trafVals=[0,12,25,40];
 
 function applyProfile(k, btn) {
   document.querySelectorAll('#pane-calc .pb').forEach(b=>b.classList.remove('active'));
@@ -3012,7 +3037,8 @@ function addTrip() {
     autR:parseFloat(document.getElementById('f-aut').value)||null,
     vel:parseFloat(document.getElementById('f-vel').value)||velFallback(document.getElementById('f-perfil').value),
     velCalc:!!(document.getElementById('f-thora').value&&document.getElementById('f-tcheg').value),
-    temp:parseFloat(document.getElementById('f-temp').value)||25,
+    temp:(v=>isNaN(v)?null:v)(parseFloat(document.getElementById('f-temp').value)),
+    horaIni:document.getElementById('f-thora').value||null, horaFim:document.getElementById('f-tcheg').value||null,
     ac:logAcVal, traf:logTrafVal, ocup:logOcupVal, topo:logTopoVal, desn:lerDesn('f-desn'),
     efPainel:parseFloat(document.getElementById('f-ef-painel').value)||null,
     tipo:document.getElementById('f-tipo').value,
@@ -3509,7 +3535,7 @@ function vaSalvarViagem() {
   const ultTipo = [...t].reverse().find(x => x.tipo) || (va.carga ? { tipo: va.carga.tipo || 'dc-fast' } : null);
   trips.push({ id: Date.now(), data: gpxDataLocal(new Date(va.inicioTs)), perfil: perfilFinal, modo: va.modo,
     orig: va.origem || '', dest: destF, socI: va.socInicio, socF: t[t.length - 1].socF, km: +tk.toFixed(1), kwhReal: tw, autR: null,
-    vel: avgVel || velFallback(perfilFinal), velCalc: !!avgVel, temp: (ct => ct.length ? Math.round(ct.reduce((a, x) => a + x.temp * x.km, 0) / ct.reduce((a, x) => a + x.km, 0)) : 25)(t.filter(x => x.temp != null && x.km > 0)), ac: va.ac, traf: trafF, ocup: va.ocup, topo: 0,
+    vel: avgVel || velFallback(perfilFinal), velCalc: !!avgVel, temp: (ct => ct.length ? Math.round(ct.reduce((a, x) => a + x.temp * x.km, 0) / ct.reduce((a, x) => a + x.km, 0)) : null)(t.filter(x => x.temp != null && x.km > 0)), ac: va.ac, traf: trafF, ocup: va.ocup, topo: 0,
     desn: t.every(x => x.desn != null) ? t.reduce((s, x) => s + x.desn, 0) : null,
     tipo: ultTipo ? ultTipo.tipo : 'ac-rapido', tarifa: hc ? tc / tw : null, total: hc ? tc : null,
     posto: t.filter(x => x.posto).map(x => x.posto).join(' → '), mun: '', oper: '',
@@ -3530,7 +3556,7 @@ function resetVaUI() {
   document.getElementById('va-soc-inicio').value = 100;
   document.getElementById('va-perfil-ctrl').querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
   document.getElementById('va-perfil-hint').innerHTML = HINTS['auto'];
-  vaAcVal = 0.8; vaTrafVal = 0; vaOcupVal = 1;
+  vaAcVal = -1; vaTrafVal = 0; vaOcupVal = 1;
   ['va-ctrl-ac', 'va-ctrl-traf', 'va-ctrl-ocup'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.querySelectorAll('.seg-btn').forEach((b, i) => b.classList.toggle('active', id === 'va-ctrl-ac' ? i === 1 : i === 0));
@@ -4207,6 +4233,10 @@ function renderStats() {
     const relT=relevoDe(t);
     if(relT&&relT.fonte==='gpx') ctxParts.push('↑'+relT.ganho+' ↓'+relT.perda+' m');
     else if(t.desn) ctxParts.push((t.desn>0?'↑':'↓')+Math.abs(t.desn)+' m');
+    const tmp=tripTempos(t);
+    if(tmp.tot!=null&&tmp.rod!=null&&tmp.tot-tmp.rod>=5) ctxParts.push('⏱ '+fmtMin(tmp.tot)+' com paradas · '+fmtMin(tmp.rod)+' rodando');
+    else if(tmp.rod!=null) ctxParts.push('⏱ '+fmtMin(tmp.rod)+' rodando');
+    else if(tmp.tot!=null) ctxParts.push('⏱ '+fmtMin(tmp.tot));
     const ctxStr=ctxParts.join(' · ');
     return`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
@@ -4343,6 +4373,7 @@ function applyConfigUI() {
   document.getElementById('tog-desconto').classList.toggle('on',cfg.desconto!==false);
   document.getElementById('cfg-perda-ac').value=cfg.perdaAC;
   document.getElementById('cfg-perda-dc').value=cfg.perdaDC;
+  document.getElementById('cfg-ac-set').value=cfg.acSet;
 }
 
 // ─── PLANEJAR ─────────────────────────────────────────────────────────────────
