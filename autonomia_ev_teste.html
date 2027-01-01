@@ -3987,7 +3987,7 @@ function eletAbrir() {
   f.textContent = 'Carregando a base de postos…';
   Promise.all([carregarElet(), carregarMun()]).then(([e]) => {
     if (!e) { f.textContent = 'Não foi possível carregar a base de postos (é preciso internet na primeira vez).'; return; }
-    f.innerHTML = `Base de ${dataBr(e.data)} · ${e.p.length.toLocaleString('pt-BR')} postos DC · Dados: Open Charge Map (CC BY 4.0). A base é parcial: alguns postos podem faltar ou estar desatualizados.`;
+    f.innerHTML = `Base de ${dataBr(e.data)} · ${e.p.length.toLocaleString('pt-BR')} postos DC · Dados: Open Charge Map (CC BY 4.0). A base é parcial: alguns postos podem faltar ou estar desatualizados. Com o Android Auto conectado, a rota de "Abrir no Maps" aparece na tela do carro.`;
     eletRenderCorredor(); eletBuscar(); eletRolar();
   });
 }
@@ -5077,7 +5077,7 @@ function buildEtapa(n,socAntes,socDepois,kmTrecho,minTrecho,tempoRecarga,tipoRec
   if(isPartida&&orig&&dest){
     const pts=(plModoFixo&&ELET)?paradasFixas.map(q=>q.posto&&ELET.p.find(p=>p.id==q.posto.id)).filter(Boolean):[];
     const url=plUrlRota(orig,dest,pts);
-    html+=`<div style="margin-top:6px"><a id="pl-rota-gm" data-orig="${escH(orig)}" data-dest="${escH(dest)}" href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--info);border:1px solid var(--info);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--info-bg)">Ver rota no Google Maps</a></div>`;
+    html+=`<div style="margin-top:6px"><a id="pl-rota-gm" data-orig="${escH(orig)}" data-dest="${escH(dest)}" href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;font-size:10px;font-family:var(--mono);color:var(--info);border:1px solid var(--info);border-radius:20px;padding:3px 9px;text-decoration:none;background:var(--info-bg)">Ver rota no Google Maps</a></div><div style="font-size:10px;color:var(--text3);font-family:var(--mono);margin-top:4px">Com o Android Auto conectado, a rota abre na tela do carro (o celular mostra o mapa vazio).</div>`;
   }
   html+=`</div></div>`;
   return html;
